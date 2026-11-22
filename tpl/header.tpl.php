@@ -83,6 +83,12 @@
               <span><?php echo LANG['MODEL_SETTINGS']; ?></span>
             </a>
             <a
+              href="<?php echo DIR_HOST.'/main/library'; ?>"
+              class="menu-link">
+              <?= $this->icon('knowledge') ?>
+              <span><?= LANG['LIB_TITLE'] ?></span>
+            </a>
+            <a
               href="<?php echo DIR_HOST.'/main/rag'; ?>"
               class="menu-link">
               <?= $this->icon('knowledge') ?>

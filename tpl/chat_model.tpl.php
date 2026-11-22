@@ -20,6 +20,19 @@
             <div class="model-message-content"><?= htmlspecialchars((string)$message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
 
             <div class="message-actions">
+                <button type="button" class="message-action" data-copy-message
+                        title="<?= htmlspecialchars(LANG['CHAT_COPY_MESSAGE'], ENT_QUOTES, 'UTF-8') ?>"
+                        aria-label="<?= htmlspecialchars(LANG['CHAT_COPY_MESSAGE'], ENT_QUOTES, 'UTF-8') ?>">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+                </button>
+                <?php if (!empty($memory_diagnostics['trace_id']) ||
+                    filter_var(\mara\core\App::get('model.parameters.memory_enabled', false), FILTER_VALIDATE_BOOLEAN)): ?>
+                <button type="button" class="message-action message-memory" data-memory-details
+                        aria-label="<?= htmlspecialchars(LANG['MEM_DETAIL_TITLE'], ENT_QUOTES, 'UTF-8') ?>"
+                        title="<?= htmlspecialchars(LANG['MEM_DETAIL_TITLE'], ENT_QUOTES, 'UTF-8') ?>">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><text x="12" y="14" text-anchor="middle" font-size="5" fill="currentColor" stroke="none">RAM</text></svg>
+                </button>
+                <?php endif; ?>
                 <button type="button" class="message-action" disabled
                         data-message-action="regenerate"
                         data-csrf="<?= htmlspecialchars((string)($_SESSION['chat_turn_csrf'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"

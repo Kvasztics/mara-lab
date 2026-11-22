@@ -24,9 +24,28 @@ final class Memgine
         return (int)App::get('system.memgine_search_timeout_ms', 4000);
     }
 
+    public static function library(string $action, int $user, array $fields = []): array
+    {
+        if (!in_array($action, ['list', 'upload', 'get', 'delete'], true) || !self::enabled()) {
+            throw new \RuntimeException('library_disabled');
+        }
+        return self::request('library/'.$action, $user, 0, null, $fields, 200);
+    }
+
     public static function search(int $user, int $model, int $chat, string $query): array
     {
         return array_column(self::searchRecords($user, $model, $chat, $query), 'text');
+    }
+
+    public static function searchTraced(int $user, int $model, int $chat, int $message, string $query): array
+    {
+        return self::request('search', $user, $model, $chat,
+            ['query' => $query, 'trace' => true, 'message_id' => (string)$message], 200);
+    }
+
+    public static function diagnostics(int $user, int $model, int $chat, array $fields): array
+    {
+        return self::request('diagnostics', $user, $model, $chat, $fields, 200);
     }
 
     public static function searchRecords(int $user, int $model, int $chat, string $query): array
@@ -43,14 +62,19 @@ final class Memgine
         return $response['memories'];
     }
 
-    public static function ingest(int $user, int $model, int $chat, int $messageId, string $text, bool $reviewRequired, array $history = []): void
+    public static function ingest(int $user, int $model, int $chat, int $messageId, string $text, bool $reviewRequired, array $history = []): array
     {
-        self::request('ingest', $user, $model, $chat, [
+        return self::request('ingest', $user, $model, $chat, [
             'message_id' => (string)$messageId,
             'review_required' => $reviewRequired,
             'history' => $history,
             'text' => $text,
         ], 202);
+    }
+
+    public static function job(int $user, int $model, string $jobId): array
+    {
+        return self::request('review', $user, $model, null, ['job_id' => $jobId], 200);
     }
 
     public static function reviews(int $user, int $model): array
@@ -81,7 +105,8 @@ final class Memgine
             'model_id' => (string)$model,
         ] + ($chat === null ? [] : ['conversation_id' => (string)$chat]) + $fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 
-        $request = curl_init(self::url() . '/v1/memory/' . $action);
+        $library = str_starts_with($action, 'library/');
+        $request = curl_init(self::url() . ($library ? '/v1/' : '/v1/memory/') . $action);
         curl_setopt_array($request, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST => true,
@@ -91,12 +116,17 @@ final class Memgine
                 'Authorization: Bearer ' . self::key(),
             ],
             CURLOPT_PROXY => '',
-            CURLOPT_CONNECTTIMEOUT_MS => 300,
-            CURLOPT_TIMEOUT_MS => $action === 'search' ? self::timeout() : 1000,
+            CURLOPT_CONNECTTIMEOUT_MS => $library ? 2000 : 300,
+            CURLOPT_TIMEOUT_MS => $library ? 30000 : ($action === 'search' ? self::timeout() : 1000),
         ]);
         $response = curl_exec($request);
         $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
         if ($response === false || $status !== $expectedStatus) {
+            if ($library) {
+                $failure = is_string($response) ? json_decode($response, true) : null;
+                $code = $failure['error'] ?? '';
+                throw new \RuntimeException(is_string($code) && preg_match('/^library_[a-z_]+$/D', $code) ? $code : 'library_connection');
+            }
             throw new \RuntimeException("Memgine {$action} failed (HTTP {$status}, cURL " . curl_errno($request) . ": " . curl_error($request) . ").");
         }
 

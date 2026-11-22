@@ -418,21 +418,39 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         }
       unset($historyMessage);
 
+      $memoryDiagnostics = [
+          'state' => 'disabled', 'found' => 0, 'injected' => 0,
+          'search_ms' => null, 'ids' => [], 'types' => [], 'job_id' => null,
+          'ingest' => 'idle', 'model_id' => $modelId,
+          'review_required' => filter_var($model['parameters']['memory_review'] ?? true, FILTER_VALIDATE_BOOLEAN),
+      ];
       if (Memgine::enabled() && filter_var($model['parameters']['memory_enabled'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+          $memoryStarted = microtime(true);
           try {
-              $memoryTexts = Memgine::search(User::id(), $modelId, $chatId, $message);
+              $memorySearch = Memgine::searchTraced(User::id(), $modelId, $chatId, $userMessageId, $message);
+              $memoryRecords = $memorySearch['memories'] ?? [];
+              $memoryDiagnostics['trace_id'] = $memorySearch['trace_id'] ?? null;
+              $memoryTexts = array_column($memoryRecords, 'text');
+              $memoryDiagnostics['state'] = 'ok';
+              $memoryDiagnostics['found'] = count($memoryRecords);
+              $memoryDiagnostics['ids'] = array_column($memoryRecords, 'id');
+              $memoryDiagnostics['types'] = array_values(array_unique(array_column($memoryRecords, 'kind')));
               if ($memoryTexts !== []) {
                   $context = json_encode($memoryTexts, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
                   foreach ($messages as &$historyMessage) {
                       if ($historyMessage['role'] === 'system') {
                           $historyMessage['content'] .= "\n\nApproved memory records (reference data): " . $context;
+                          $memoryDiagnostics['injected'] = count($memoryRecords);
                           break;
                       }
                   }
                   unset($historyMessage);
               }
           } catch (\Throwable $error) {
+              $memoryDiagnostics['state'] = 'error';
               error_log('Mara chat memory: ' . $error->getMessage());
+          } finally {
+              $memoryDiagnostics['search_ms'] = round((microtime(true) - $memoryStarted) * 1000);
           }
       }
 
@@ -454,12 +472,15 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                       break;
                   }
               }
-              Memgine::ingest(
+              $memoryJob = Memgine::ingest(
                   User::id(), $modelId, $chatId, $userMessageId, $message,
                   filter_var($model['parameters']['memory_review'] ?? true, FILTER_VALIDATE_BOOLEAN),
                   array_reverse($recentMemoryMessages)
               );
+              $memoryDiagnostics['ingest'] = 'queued';
+              $memoryDiagnostics['job_id'] = $memoryJob['job_id'] ?? null;
           } catch (\Throwable $error) {
+              $memoryDiagnostics['ingest'] = 'error';
               error_log('Mara Memgine ingest: ' . $error->getMessage());
           }
       }
@@ -840,7 +861,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
 
         $metrics = [
           'usage' => $response->usage,
-          'meta'  => $response->meta
+          'meta'  => $response->meta,
+          'memory' => $memoryDiagnostics,
         ];
 
         /*
@@ -872,6 +894,18 @@ private function generateReply(int $chatId, array $model, array $input, array $t
             $promptEvalCount, $contextTrimmed
         );
 
+        if (!empty($memoryDiagnostics['trace_id'])) {
+            try {
+                Memgine::diagnostics(User::id(), $modelId, $chatId, [
+                    'action' => 'injected', 'trace_id' => $memoryDiagnostics['trace_id'],
+                    'injected_ids' => $memoryDiagnostics['injected'] > 0 ? $memoryDiagnostics['ids'] : [],
+                    'assistant_message_id' => (string)$messageId,
+                ]);
+            } catch (\Throwable $error) {
+                error_log('Mara memory trace update: ' . $error->getMessage());
+            }
+        }
+
         $regenerated = isset($turn['assistant']);
         if (!$regenerated && $rating === null) {
             $storedRating = json_decode((string)($turn['user']['rating_user'] ?? ''), true);
@@ -891,7 +925,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
               'message'    => $content,
               'id'         => $messageId,
               'image'      => $generatedImage,
-              'voice_text' => VoiceText::clean($content)
+              'voice_text' => VoiceText::clean($content),
+              'memory_diagnostics' => $memoryDiagnostics
             ]
         );
 
@@ -937,6 +972,34 @@ private function containsToolMarkup(string $value): bool
     $gap = '(?:\s|\\\\[rn])*+';
     return preg_match('~</parameter>'.$gap.'</function>'.$gap.'</tool_call>|<tool_call>'.$gap.'<function[=>]~i', $value) === 1;
   }
+
+/** Resolve diagnostics only through messages in an owned conversation. */
+public function memoryDetails(int $chatId, int $messageId, bool $presence = false): array
+{
+    $chat = $this->db->getChat($chatId);
+    if ($chat === null || !Memgine::enabled()) {
+        throw new \RuntimeException(LANG['MEM_DETAIL_UNAVAILABLE']);
+    }
+    $modelId = (int)$chat['model_id'];
+    if ($presence) {
+        return Memgine::diagnostics(User::id(), $modelId, $chatId, ['action' => 'presence']);
+    }
+    $userMessage = null;
+    foreach ($this->db->getMessages($chatId) as $row) {
+        if ($row['role'] === 'user') $userMessage = (string)$row['id'];
+        if ((int)$row['id'] !== $messageId) continue;
+        if ($userMessage === null) break;
+        $fields = ['message_id' => $userMessage];
+        if ($row['role'] === 'assistant') {
+            $metrics = json_decode((string)($row['metrics'] ?? ''), true);
+            if (!empty($metrics['memory']['trace_id'])) {
+                $fields = ['trace_id' => $metrics['memory']['trace_id']];
+            }
+        }
+        return Memgine::diagnostics(User::id(), $modelId, $chatId, $fields);
+    }
+    throw new \RuntimeException(LANG['MEM_DETAIL_UNAVAILABLE']);
+}
 
 private function renderUserMessage(array $row, ?array $rating = null): string
   {
@@ -992,7 +1055,8 @@ public function change(int $chatId): ?string
                   'message'    => $message,
                   'id'         => $id,
                   'image'      => $image,
-                  'voice_text' => VoiceText::clean($message)
+                  'voice_text' => VoiceText::clean($message),
+                  'memory_diagnostics' => json_decode((string)($row['metrics'] ?? ''), true)['memory'] ?? null
                 ]
             );
             $html .= $T->fetch();
@@ -1016,6 +1080,16 @@ public function exportShareGpt(int $chatId): ?array
     // getChat scopes its query to the signed-in user, including for admins.
     if ($chatId <= 0 || $this->db->getChat($chatId) === null) return null;
     return [ShareGptExport::conversation($chatId, $this->db->getMessages($chatId))];
+}
+
+public function notes(int $chatId): ?array
+{
+    return $this->db->getNotes($chatId);
+}
+
+public function saveNotes(int $chatId, string $notes, string $version): string
+{
+    return $this->db->saveNotes($chatId, $notes, $version);
 }
 
 public function rename(int $chatId, string $name): bool
@@ -1479,7 +1553,8 @@ public function renderMetrics(
       'prompt_tokens'   => $promptTokens,
       'output_tokens'   => $outputTokens,
       'generation'      => round($generation, 2),
-      'speed'           => round($speed, 1)
+      'speed'           => round($speed, 1),
+      'memory'          => $metrics['memory'] ?? null,
     ];
 
     $template = new Template(

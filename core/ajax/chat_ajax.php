@@ -10,6 +10,120 @@ class chat_ajax
 {
   private Chat $CHAT;
 
+  public function notes(): void
+  {
+      User::loggedIn();
+      header('Content-Type: application/json; charset=utf-8');
+      header('Cache-Control: no-store');
+      $token = $_POST['token'] ?? null;
+      $chatId = filter_var($_POST['chat_id'] ?? null, FILTER_VALIDATE_INT);
+      $action = $_POST['action'] ?? 'read';
+      if (!$chatId || $chatId < 1 || !is_string($token) ||
+          empty($_SESSION['chat_turn_csrf']) || !hash_equals($_SESSION['chat_turn_csrf'], $token) ||
+          !in_array($action, ['read', 'save'], true)) {
+          http_response_code(403);
+          echo json_encode(['error' => LANG['CHAT_NOTES_ERROR']]);
+          return;
+      }
+      session_write_close();
+      try {
+          if ($action === 'save') {
+              $notes = $_POST['notes'] ?? null;
+              $version = $_POST['version'] ?? null;
+              if (!is_string($notes) || strlen($notes) > 65536 || !preg_match('//u', $notes) ||
+                  !is_string($version) || !preg_match('/^[a-f0-9]{64}$/D', $version)) {
+                  http_response_code(400);
+                  echo json_encode(['error' => LANG['CHAT_NOTES_LIMIT']]);
+                  return;
+              }
+              $saved = $this->CHAT->saveNotes($chatId, $notes, $version);
+              if ($saved !== 'saved') {
+                  http_response_code($saved === 'conflict' ? 409 : 404);
+                  echo json_encode(['error' => LANG[$saved === 'conflict' ? 'CHAT_NOTES_CONFLICT' : 'CHAT_NOTES_ERROR']]);
+                  return;
+              }
+              echo json_encode(['saved' => true, 'version' => hash('sha256', $notes)]);
+              return;
+          }
+          $data = $this->CHAT->notes($chatId);
+          if ($data === null) {
+              http_response_code(404);
+              echo json_encode(['error' => LANG['CHAT_NOTES_ERROR']]);
+              return;
+          }
+          echo json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+      } catch (\Throwable $error) {
+          error_log('Mara conversation notes: ' . $error->getMessage());
+          http_response_code(500);
+          echo json_encode(['error' => LANG['CHAT_NOTES_ERROR']]);
+      }
+  }
+
+  public function memorydetails(): void
+  {
+      User::loggedIn();
+      header('Content-Type: application/json; charset=utf-8');
+      header('Cache-Control: no-store');
+      $token = $_POST['token'] ?? '';
+      $chatId = filter_var($_POST['chat_id'] ?? null, FILTER_VALIDATE_INT);
+      $messageId = filter_var($_POST['message_id'] ?? null, FILTER_VALIDATE_INT);
+      $presence = ($_POST['presence'] ?? '') === '1';
+      if (!$chatId || $chatId < 1 || (!$presence && (!$messageId || $messageId < 1)) ||
+          !is_string($token) || empty($_SESSION['chat_turn_csrf']) ||
+          !hash_equals($_SESSION['chat_turn_csrf'], $token)) {
+          http_response_code(403);
+          echo json_encode(['error' => LANG['MEM_DETAIL_UNAVAILABLE']]);
+          return;
+      }
+      session_write_close();
+      try {
+          echo json_encode($this->CHAT->memoryDetails($chatId, (int)$messageId, $presence),
+                           JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+      } catch (\Throwable $error) {
+          error_log('Mara memory details: ' . $error->getMessage());
+          http_response_code(503);
+          echo json_encode(['error' => LANG['MEM_DETAIL_UNAVAILABLE']], JSON_UNESCAPED_UNICODE);
+      }
+  }
+
+  public function memorystatus(): void
+  {
+      User::loggedIn();
+      header('Content-Type: application/json; charset=utf-8');
+      header('Cache-Control: no-store');
+      $jobId = $_POST['job_id'] ?? '';
+      $modelId = filter_var($_POST['model_id'] ?? null, FILTER_VALIDATE_INT);
+      $token = $_POST['token'] ?? '';
+      if (!is_string($jobId) || strlen($jobId) > 256 || !$modelId || $modelId < 1 ||
+          !is_string($token) || empty($_SESSION['chat_turn_csrf']) ||
+          !hash_equals($_SESSION['chat_turn_csrf'], $token)) {
+          http_response_code(403);
+          echo json_encode(['text' => LANG['MEM_DIAG_UNAVAILABLE'], 'done' => true]);
+          return;
+      }
+      try {
+          $job = \mara\core\Memgine::job((int)User::id(), (int)$modelId, $jobId);
+          $state = $job['status'] ?? '';
+          $kind = $job['proposal']['kind'] ?? '';
+          $types = ['profile' => LANG['MEM_DIAG_PROFILE'], 'context' => LANG['MEM_DIAG_CONTEXT'], 'project' => LANG['MEM_DIAG_PROJECT']];
+          $label = match ($state) {
+              'approved' => LANG['MEM_DIAG_SAVED'] . ': ' . ($types[$kind] ?? $kind),
+              'review' => LANG['MEM_DIAG_REVIEW'],
+              'skipped' => LANG['MEM_DIAG_SKIPPED'],
+              'dismissed' => LANG['MEM_DIAG_DISMISSED'],
+              'queued' => LANG['MEM_DIAG_QUEUED'],
+              'conflict' => LANG['MEM_DIAG_CONFLICT'],
+              default => LANG['MEM_DIAG_UNAVAILABLE'],
+          };
+          echo json_encode(['text' => $label, 'done' => $state !== 'queued'], JSON_UNESCAPED_UNICODE);
+      } catch (\Throwable $error) {
+          error_log('Mara memory diagnostics: ' . $error->getMessage());
+          http_response_code(503);
+          echo json_encode(['text' => LANG['MEM_DIAG_ERROR'], 'done' => true]);
+      }
+  }
+
+
   public function regenerate(): void
   {
       $this->turnAction('regenerate');

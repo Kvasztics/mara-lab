@@ -24,6 +24,9 @@
                         ⋯
                   </button>
                   <div class="chat-item-dropdown" hidden>
+                    <button type="button" data-chat-notes>
+                      <?= htmlspecialchars(LANG['CHAT_NOTES_TITLE'], ENT_QUOTES, 'UTF-8') ?>
+                    </button>
                     <button type="button" data-chat-rename>
                       <?php echo LANG['RENAME']; ?>
                     </button>

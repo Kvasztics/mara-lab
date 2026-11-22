@@ -53,6 +53,7 @@ CREATE TABLE `chat_sessions` (
   `user_id` int NOT NULL,
   `model_id` int NOT NULL DEFAULT '0',
   `session_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Mara Chat',
+  `notes` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `ollama_context` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `prompt_eval_count` int NOT NULL DEFAULT '0',
   `context_trimmed` tinyint NOT NULL DEFAULT '0',

@@ -437,6 +437,44 @@ public function createConversation(
  * @param string $name
  * @return bool
  */
+public function getNotes(int $chatId): ?array
+  {
+    $userId = User::id();
+    $stmt = $this->db->prepare("SELECT COALESCE(notes, '') AS notes FROM chat_sessions WHERE id=? AND user_id=?");
+    $stmt->bind_param('ii', $chatId, $userId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    return $row === null ? null : ['notes' => $row['notes'], 'version' => hash('sha256', $row['notes'])];
+  }
+
+public function saveNotes(int $chatId, string $notes, string $version): string
+  {
+    $userId = User::id();
+    $this->db->begin_transaction();
+    try {
+        $stmt = $this->db->prepare("SELECT COALESCE(notes, '') AS notes FROM chat_sessions WHERE id=? AND user_id=? FOR UPDATE");
+        $stmt->bind_param('ii', $chatId, $userId);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        if ($row === null) {
+            $this->db->rollback();
+            return 'missing';
+        }
+        if (!hash_equals(hash('sha256', $row['notes']), $version)) {
+            $this->db->rollback();
+            return 'conflict';
+        }
+        $stmt = $this->db->prepare('UPDATE chat_sessions SET notes=? WHERE id=? AND user_id=?');
+        $stmt->bind_param('sii', $notes, $chatId, $userId);
+        $stmt->execute();
+        $this->db->commit();
+        return 'saved';
+    } catch (\Throwable $error) {
+        $this->db->rollback();
+        throw $error;
+    }
+  }
+
 public function renameChat(int $chatId, string $name): bool
   {
     $name = trim($name);

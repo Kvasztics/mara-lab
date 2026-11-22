@@ -18,5 +18,8 @@ _alert(<?= json_encode(
 
 </script>
 <script src="<?= DIR_JS ?>/chat.js"></script>
+<?php if (!empty($library_page)): ?>
+<script src="<?= DIR_JS ?>/library.js"></script>
+<?php endif; ?>
 </body>
 </html>

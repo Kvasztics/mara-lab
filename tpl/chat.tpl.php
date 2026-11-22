@@ -253,6 +253,44 @@
 
     </section>
 
+    <dialog id="chat-notes-dialog" class="chat-notes-dialog" aria-labelledby="chat-notes-title"
+        data-token="<?= htmlspecialchars((string)($_SESSION['chat_turn_csrf'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        <form>
+            <h2 id="chat-notes-title"><?= htmlspecialchars(LANG['CHAT_NOTES_TITLE']) ?></h2>
+            <p data-notes-chat-title></p>
+            <label for="chat-notes-text"><?= htmlspecialchars(LANG['CHAT_NOTES_HELP']) ?></label>
+            <textarea id="chat-notes-text" rows="12" disabled></textarea>
+            <p data-notes-status role="status"></p>
+            <div class="chat-notes-actions">
+                <button type="button" class="btn" data-notes-cancel><?= htmlspecialchars(LANG['CANCEL']) ?></button>
+                <button type="submit" class="btn btn-primary" data-notes-save disabled><?= htmlspecialchars(LANG['SAVE']) ?></button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="memory-details-dialog" class="memory-details-dialog" aria-labelledby="memory-details-title"
+        data-token="<?= htmlspecialchars((string)($_SESSION['chat_turn_csrf'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+        data-enabled="<?= \mara\core\Memgine::enabled() ? '1' : '0' ?>"
+        data-loading="<?= htmlspecialchars(LANG['MEM_DETAIL_LOADING'], ENT_QUOTES, 'UTF-8') ?>"
+        data-error="<?= htmlspecialchars(LANG['MEM_DETAIL_UNAVAILABLE'], ENT_QUOTES, 'UTF-8') ?>"
+        data-empty="<?= htmlspecialchars(LANG['MEM_DETAIL_EMPTY'], ENT_QUOTES, 'UTF-8') ?>"
+        data-searches="<?= htmlspecialchars(LANG['MEM_DETAIL_SEARCHES'], ENT_QUOTES, 'UTF-8') ?>"
+        data-job="<?= htmlspecialchars(LANG['MEM_DETAIL_JOB'], ENT_QUOTES, 'UTF-8') ?>"
+        data-usage="<?= htmlspecialchars(LANG['MEM_DETAIL_USAGE'], ENT_QUOTES, 'UTF-8') ?>"
+        data-refresh="<?= htmlspecialchars(LANG['MEM_DETAIL_REFRESH'], ENT_QUOTES, 'UTF-8') ?>"
+        data-columns="<?= htmlspecialchars(json_encode([
+            'ID', LANG['MEM_DETAIL_KIND'], LANG['MEM_DIAG_MEMORY'], LANG['MEM_DETAIL_LEXICAL'],
+            'SPLADE', LANG['MEM_DETAIL_SELECTED'], LANG['MEM_DIAG_INJECTED']
+        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+        <header><h2 id="memory-details-title"><?= htmlspecialchars(LANG['MEM_DETAIL_TITLE']) ?></h2>
+            <form method="dialog"><button class="btn"><?= htmlspecialchars(LANG['CLOSE'] ?? LANG['CANCEL']) ?></button></form>
+        </header>
+        <p><?= htmlspecialchars(LANG['MEM_DETAIL_NOTE']) ?></p>
+        <button type="button" class="btn" data-memory-refresh><?= htmlspecialchars(LANG['MEM_DETAIL_REFRESH']) ?></button>
+        <p data-memory-detail-status role="status"></p>
+        <div data-memory-detail-body></div>
+    </dialog>
+
     <dialog id="chat-reply-editor" class="chat-reply-editor" aria-labelledby="chat-reply-editor-title">
         <form>
             <label id="chat-reply-editor-title" for="chat-reply-text"><?= htmlspecialchars(LANG['CHAT_TURN_EDIT']) ?></label>

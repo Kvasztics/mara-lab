@@ -1479,6 +1479,7 @@ function renderCode(element)
 
     element.querySelectorAll('pre code').forEach(function(code)
       {
+        const copyText = code.textContent;
         const lang = (code.className || '')
             .replace('language-', '')
             .toLowerCase();
@@ -1502,6 +1503,13 @@ function renderCode(element)
               w3CodeColor(code, 'css');
               break;
           }
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'code-copy-button';
+        copy.dataset.copyCode = copyText;
+        copy.textContent = LANG.CHAT_COPY_CODE;
+        copy.setAttribute('aria-label', LANG.CHAT_COPY_CODE);
+        code.parentElement.appendChild(copy);
       });
   }
 
@@ -1556,6 +1564,41 @@ async function getUserRating(messageId)
       }
 
     metrics.innerHTML = html;
+    pollMemoryDiagnostics();
+  }
+
+  let memoryDiagnosticsTimer = null;
+  let memoryDiagnosticsGeneration = 0;
+
+  function pollMemoryDiagnostics()
+  {
+    clearTimeout(memoryDiagnosticsTimer);
+    const generation = ++memoryDiagnosticsGeneration;
+    const panel = document.querySelector('#model_metrics [data-memory-job]');
+    const target = panel?.querySelector('[data-memory-save]');
+    const job = panel?.dataset.memoryJob;
+    if (!job || !target || !document.getElementById('test_mode')?.checked) return;
+    let attempts = 0;
+    const poll = async () => {
+      if (generation !== memoryDiagnosticsGeneration || !panel.isConnected ||
+          !document.getElementById('test_mode')?.checked) return;
+      attempts++;
+      try {
+        const response = await fetch('/chat_ajax/memorystatus', {
+          method: 'POST',
+          body: new URLSearchParams({job_id: job, model_id: panel.dataset.memoryModel,
+                                    token: panel.dataset.memoryToken}),
+        });
+        const result = await response.json();
+        if (generation !== memoryDiagnosticsGeneration || !panel.isConnected) return;
+        target.textContent = result.text;
+        if (result.done || !response.ok) return;
+      } catch (error) {
+        if (generation !== memoryDiagnosticsGeneration) return;
+      }
+      if (attempts < 60) memoryDiagnosticsTimer = setTimeout(poll, 5000);
+    };
+    void poll();
   }
 
   function updateTestMode()
@@ -1571,6 +1614,7 @@ async function getUserRating(messageId)
     metrics.style.display = testMode.checked
         ? ''
         : 'none';
+    pollMemoryDiagnostics();
   }
 
 
@@ -1910,3 +1954,310 @@ document.addEventListener('DOMContentLoaded', function () {
     const activeChatId = Number(container.dataset.activeChatId);
     if (activeChatId > 0) changeChat(activeChatId);
 });
+
+// Persistent per-message memory details, supplied by the Memgine API.
+(() => {
+    const dialog = document.getElementById('memory-details-dialog');
+    const messages = document.getElementById('chat_messages');
+    if (!dialog || !messages) return;
+    const body = dialog.querySelector('[data-memory-detail-body]');
+    const status = dialog.querySelector('[data-memory-detail-status]');
+    const refresh = dialog.querySelector('[data-memory-refresh]');
+    let selected = null;
+    let generation = 0;
+    let opener = null;
+    let presenceBusy = false;
+    let presenceTimer;
+    let nextPresence = 0;
+
+    function node(tag, text, className) {
+        const element = document.createElement(tag);
+        if (text !== undefined) element.textContent = text;
+        if (className) element.className = className;
+        return element;
+    }
+
+    async function request(fields) {
+        const response = await chatFetch('/chat_ajax/memorydetails', {
+            method: 'POST',
+            body: new URLSearchParams({token: dialog.dataset.token, ...fields}),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(dialog.dataset.error);
+        return result;
+    }
+
+    function render(data) {
+        body.replaceChildren();
+        const searches = node('section');
+        searches.append(node('h3', dialog.dataset.searches));
+        if (!data.searches?.length) searches.append(node('p', dialog.dataset.empty));
+        for (const trace of data.searches || []) {
+            const article = node('article');
+            article.append(node('h4', trace.created_at), node('p', trace.query));
+            const summary = {
+                configured_engine: trace.configured_engine,
+                actual_engine: trace.actual_engine,
+                fallback_error: trace.fallback_error,
+                elapsed_ms: trace.elapsed_ms,
+                eligible_count: trace.eligible_count,
+                limit: trace.limit,
+                selected_ids: trace.selected_ids,
+                injected_ids: trace.injected_ids,
+                assistant_message_id: trace.assistant_message_id,
+                ranking_policy: trace.ranking_policy,
+            };
+            article.append(node('pre', JSON.stringify(summary, null, 2)));
+            const table = node('table');
+            const headings = node('tr');
+            for (const label of JSON.parse(dialog.dataset.columns)) {
+                headings.append(node('th', label));
+            }
+            const head = node('thead'); head.append(headings); table.append(head);
+            const rows = node('tbody');
+            for (const candidate of trace.candidates || []) {
+                const row = node('tr');
+                for (const value of [
+                    candidate.id, candidate.kind, candidate.text, candidate.lexical_overlap,
+                    candidate.splade_indexed ? candidate.splade_score : '—',
+                    candidate.selected ? '✓' : '—',
+                    trace.injected_ids === null ? '?' : trace.injected_ids.includes(candidate.id) ? '✓' : '—',
+                ]) row.append(node('td', String(value)));
+                rows.append(row);
+            }
+            table.append(rows);
+            const scroll = node('div', undefined, 'memory-candidate-scroll'); scroll.append(table);
+            article.append(scroll);
+            const full = node('details');
+            full.append(node('summary', 'JSON'), node('pre', JSON.stringify(trace, null, 2)));
+            article.append(full);
+            searches.append(article);
+        }
+        const job = node('section');
+        job.append(node('h3', dialog.dataset.job),
+                   node('pre', data.job ? JSON.stringify(data.job, null, 2) : dialog.dataset.empty));
+        body.append(searches, job, node('p', dialog.dataset.usage));
+    }
+
+    async function load() {
+        if (!selected) return;
+        const ticket = ++generation;
+        const selection = {...selected};
+        refresh.disabled = true;
+        status.textContent = dialog.dataset.loading;
+        body.replaceChildren();
+        try {
+            const result = await request(selection);
+            if (ticket !== generation || !dialog.open) return;
+            render(result);
+            status.textContent = '';
+        } catch (error) {
+            if (ticket === generation && dialog.open) status.textContent = dialog.dataset.error;
+        } finally {
+            if (ticket === generation) refresh.disabled = false;
+        }
+    }
+
+    document.addEventListener('click', event => {
+        const button = event.target.closest('[data-memory-details]');
+        if (!button || !messages.contains(button)) return;
+        event.preventDefault();
+        const row = button.closest('[data-message-id]');
+        const chat = messages.dataset.activeChatId;
+        if (!row || !chat || chat === '0') return;
+        opener = button;
+        selected = {chat_id: chat, message_id: row.dataset.messageId};
+        if (!dialog.open) dialog.showModal();
+        void load();
+    });
+
+    refresh.addEventListener('click', load);
+    dialog.addEventListener('close', () => {
+        generation++;
+        selected = null;
+        refresh.disabled = false;
+        opener?.focus();
+    });
+
+    async function presence() {
+        if (presenceBusy || document.hidden || dialog.dataset.enabled !== '1' ||
+            Date.now() < nextPresence) return;
+        const chat = messages.dataset.activeChatId;
+        if (!chat || chat === '0') return;
+        presenceBusy = true;
+        try {
+            const result = await request({chat_id: chat, presence: '1'});
+            if (messages.dataset.activeChatId !== chat) return;
+            const saved = new Set(result.saved_message_ids);
+            for (const button of messages.querySelectorAll('.message-row.user [data-memory-details]')) {
+                button.hidden = !saved.has(button.closest('[data-message-id]').dataset.messageId);
+            }
+        } catch (error) {
+            nextPresence = Date.now() + 60000;
+        } finally {
+            presenceBusy = false;
+        }
+    }
+
+    new MutationObserver(() => {
+        clearTimeout(presenceTimer);
+        presenceTimer = setTimeout(presence, 300);
+    }).observe(messages, {childList: true, subtree: true, attributes: true, attributeFilter: ['data-active-chat-id']});
+    setInterval(presence, 5000);
+    void presence();
+})();
+
+
+// Copy the original message Markdown or a single unmodified code block.
+async function copyChatText(text) {
+    if (window.isSecureContext && navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return;
+        } catch (error) {
+            // Local HTTP installations can use the synchronous fallback below.
+        }
+    }
+    const active = document.activeElement;
+    const selection = window.getSelection();
+    const ranges = selection ? Array.from({length: selection.rangeCount}, (_, i) => selection.getRangeAt(i).cloneRange()) : [];
+    const input = document.createElement('textarea');
+    input.value = text;
+    input.readOnly = true;
+    input.className = 'chat-copy-buffer';
+    document.body.appendChild(input);
+    try {
+        input.focus({preventScroll: true});
+        input.select();
+        if (!document.execCommand('copy')) throw new Error('Clipboard unavailable');
+    } finally {
+        input.remove();
+        active?.focus({preventScroll: true});
+        if (selection) {
+            selection.removeAllRanges();
+            ranges.forEach(range => selection.addRange(range));
+        }
+    }
+}
+
+document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-copy-message], [data-copy-code]');
+    if (!button || !button.closest('#chat_messages')) return;
+    event.preventDefault();
+    const message = button.closest('.message-row')?.querySelector('.model-message-content, .message-text');
+    const text = button.hasAttribute('data-copy-code') ? button.dataset.copyCode :
+        message ? (message.dataset.markdown ?? message.textContent) : null;
+    if (text === null || button.disabled) return;
+    const oldLabel = button.getAttribute('aria-label');
+    const oldTitle = button.getAttribute('title');
+    const oldText = button.textContent;
+    const isCode = button.hasAttribute('data-copy-code');
+    button.disabled = true;
+    let copied = false;
+    try {
+        await copyChatText(text);
+        copied = true;
+    } catch (error) {
+        console.error('Clipboard copy failed:', error);
+    }
+    const label = copied ? LANG.CHAT_COPY_DONE : LANG.CHAT_COPY_FAILED;
+    button.setAttribute('title', label);
+    button.setAttribute('aria-label', label);
+    button.classList.toggle('copy-success', copied);
+    if (isCode) button.textContent = label;
+    let notice = document.getElementById('chat-copy-status');
+    if (!notice) {
+        notice = document.createElement('span');
+        notice.id = 'chat-copy-status';
+        notice.className = 'chat-copy-status';
+        notice.setAttribute('role', 'status');
+        document.body.appendChild(notice);
+    }
+    notice.textContent = label;
+    setTimeout(() => {
+        button.disabled = false;
+        button.classList.remove('copy-success');
+        if (oldTitle === null) button.removeAttribute('title');
+        else button.setAttribute('title', oldTitle);
+        button.setAttribute('aria-label', oldLabel || '');
+        if (isCode) button.textContent = oldText;
+        if (notice.textContent === label) notice.textContent = '';
+    }, 1800);
+});
+
+
+// Editable, user-owned conversation notes. Not sent to any model.
+(() => {
+    const dialog = document.getElementById('chat-notes-dialog');
+    if (!dialog) return;
+    const form = dialog.querySelector('form');
+    const text = dialog.querySelector('textarea');
+    const status = dialog.querySelector('[data-notes-status]');
+    const save = dialog.querySelector('[data-notes-save]');
+    const cancel = dialog.querySelector('[data-notes-cancel]');
+    let chatId = null, version = null, generation = 0, saving = false, opener;
+    async function request(fields) {
+        const response = await chatFetch('/chat_ajax/notes', {
+            method: 'POST', body: new URLSearchParams({token: dialog.dataset.token, chat_id: chatId, ...fields})
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || LANG.CHAT_NOTES_ERROR);
+        return result;
+    }
+    document.addEventListener('click', async event => {
+        const button = event.target.closest('[data-chat-notes]');
+        if (!button || dialog.open) return;
+        event.preventDefault();
+        const item = button.closest('.chat-item');
+        chatId = item?.querySelector('.chat-rename-input')?.dataset.chatId;
+        if (!chatId) return;
+        closeChatMenus();
+        opener = button;
+        version = null;
+        const ticket = ++generation;
+        text.value = '';
+        text.disabled = save.disabled = true;
+        status.textContent = LANG.CHAT_NOTES_LOADING;
+        dialog.querySelector('[data-notes-chat-title]').textContent = item.querySelector('.chat-title')?.textContent.trim() || '';
+        dialog.showModal();
+        try {
+            const data = await request({action: 'read'});
+            if (ticket !== generation || !dialog.open) return;
+            text.value = data.notes;
+            version = data.version;
+            text.disabled = save.disabled = false;
+            status.textContent = '';
+            text.focus();
+        } catch (error) {
+            if (ticket === generation && dialog.open) status.textContent = error.message;
+        }
+    });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (saving || version === null || text.disabled) return;
+        if (new TextEncoder().encode(text.value).length > 65536) {
+            status.textContent = LANG.CHAT_NOTES_LIMIT;
+            return;
+        }
+        saving = true;
+        text.disabled = save.disabled = cancel.disabled = true;
+        status.textContent = LANG.CHAT_NOTES_SAVING;
+        try {
+            const data = await request({action: 'save', notes: text.value, version});
+            version = data.version;
+            status.textContent = LANG.CHAT_NOTES_SAVED;
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            saving = false;
+            text.disabled = save.disabled = cancel.disabled = false;
+        }
+    });
+    cancel.addEventListener('click', () => { if (!saving) dialog.close(); });
+    dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
+    dialog.addEventListener('close', () => {
+        generation++;
+        chatId = version = null;
+        if (opener?.isConnected) opener.closest('.chat-item')?.querySelector('[data-chat-menu]')?.focus();
+    });
+})();

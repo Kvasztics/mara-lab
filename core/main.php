@@ -183,6 +183,32 @@ public function transcribe($var = []): void
  * @param array $var
  * @return void
  */
+public function library($var = []): void
+  {
+    User::loggedIn();
+    if (empty($_SESSION['library_csrf'])) $_SESSION['library_csrf'] = bin2hex(random_bytes(32));
+    $sizeBytes = static function (string $raw): int {
+        $raw = trim($raw);
+        $value = (int)$raw;
+        if ($value <= 0) return PHP_INT_MAX;
+        $power = ['k' => 1, 'm' => 2, 'g' => 3][strtolower(substr($raw, -1))] ?? 0;
+        return (int)min(PHP_INT_MAX, $value * (1024 ** $power));
+    };
+    $phpLimit = min(32 * 1048576, $sizeBytes((string)ini_get('upload_max_filesize')),
+        max(0, $sizeBytes((string)ini_get('post_max_size')) - 65536));
+    $mdata = $this->MOD->getSelectModelList();
+    $this->show([
+        'header' => DIR_TPL.'/header.tpl.php',
+        'page' => DIR_TPL.'/library.tpl.php',
+        'footer' => DIR_TPL.'/footer.tpl.php',
+        'pagedata' => [
+            'lang' => App::get('system.language'), 'models' => $mdata['models'],
+            'image' => $mdata['image'], 'chats' => !empty($_SESSION['model_id']) ? $this->CHAT->chat_titles((int)$_SESSION['model_id']) : '',
+            'library_page' => true, 'php_upload_limit' => $phpLimit,
+        ],
+    ]);
+  }
+
 public function view($var = []): void
   {
     User::loggedIn();
