@@ -1244,6 +1244,7 @@
             <div class="model-tool-add">
                 <select id="tool-select">
                     <option value=""><?php echo LANG['MODEL_ADD_TOOL']; ?></option>
+                    <option value="search_file">search_file</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>
                     <option value="search_images">search_images</option>
@@ -1259,6 +1260,16 @@
                 </button>
             </div>
 
+            <?php
+              $toolDefinitions = \mara\core\ToolSettings::definitions();
+              foreach ($toolDefinitions as &$definition) foreach ($definition['parameters'] as &$parameter) {
+                  $parameter['label'] = LANG[$parameter['langvalue']] ?? $parameter['name'];
+              }
+              unset($definition, $parameter);
+              $toolEditor = ['tools'=>$toolDefinitions, 'values'=>\mara\core\ToolSettings::values((int)($id ?? 0))];
+            ?>
+            <script type="application/json" id="tool-settings-data"><?php echo json_encode($toolEditor, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR); ?></script>
+            <input type="hidden" name="tool_settings" id="tool-settings-value" value="{}">
             <div class="model-tool-list" id="active-tools">
                 <?php foreach ($builtinTools as $tool) { ?>
                   <div class="model-tool-item" data-tool="<?php echo htmlspecialchars($tool); ?>">
@@ -1271,6 +1282,7 @@
                 <?php } ?>
             </div>
 
+            <div id="tool-settings-panels"></div>
             <input
                 type="hidden"
                 id="builtin-tools"

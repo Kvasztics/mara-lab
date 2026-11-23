@@ -6,7 +6,7 @@
             <h1><?= LANG['LIB_TITLE'] ?></h1>
             <form id="library-upload-form">
                 <input id="library-files" type="file" multiple hidden
-                    accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,<?= htmlspecialchars(\mara\core\ChatDocument::accept(), ENT_QUOTES, 'UTF-8') ?>">
+                    accept=".mp4,.webm,.mov,.m4v,.mkv,.avi,.ogv,.mpeg,.mpg,.3gp,.jpg,.jpeg,.png,.gif,.webp,.bmp,<?= htmlspecialchars(\mara\core\ChatDocument::accept(), ENT_QUOTES, 'UTF-8') ?>">
                 <button class="library-icon-button library-heading-action" type="button" id="library-upload"
                     title="<?= htmlspecialchars(LANG['LIB_UPLOAD'], ENT_QUOTES, 'UTF-8') ?>"
                     aria-label="<?= htmlspecialchars(LANG['LIB_UPLOAD'], ENT_QUOTES, 'UTF-8') ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg></button>
@@ -18,6 +18,19 @@
         <p id="library-status" role="status"></p>
         <p id="library-quota"></p>
         <ul id="library-results" class="library-results"></ul>
+        <dialog id="library-description-dialog" class="chat-notes-dialog" aria-labelledby="library-description-title">
+            <form>
+                <h2 id="library-description-title"><?= LANG['LIB_DESCRIPTION_TITLE'] ?></h2>
+                <p data-description-name></p>
+                <label for="library-description-text"><?= LANG['LIB_DESCRIPTION_HELP'] ?></label>
+                <textarea id="library-description-text" rows="12" maxlength="16000" disabled></textarea>
+                <p data-description-status role="status"></p>
+                <div class="chat-notes-actions">
+                    <button type="button" class="btn" data-description-cancel><?= LANG['CANCEL'] ?></button>
+                    <button type="submit" class="btn btn-primary" data-description-save disabled><?= LANG['SAVE'] ?></button>
+                </div>
+            </form>
+        </dialog>
         <dialog id="library-preview" class="library-preview" aria-labelledby="library-preview-title">
             <h2 id="library-preview-title"></h2>
             <div id="library-preview-body"></div>

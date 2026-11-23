@@ -107,7 +107,7 @@ public function execute(
     }
     $userDirectory = '/user_' . $userId;
 
-    $config = require __DIR__ . '/GenerateImage.config.php';
+    $config = \mara\core\ToolSettings::config('generate_image', $context);
 
     $backend = trim((string)\mara\core\App::get(
         'system.image_backend',

@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+namespace mara\core\tools;
+use mara\core\{Memgine, User, ToolSettings};
+final class SearchFile implements ToolInterface {
+    public function name(): string { return 'search_file'; }
+    public function status(): string { return LANG['STATUS_SEARCHFILE']; }
+    public function definition(): array {
+        return ['type'=>'function','function'=>['name'=>$this->name(),
+            'description'=>'Find files in the signed-in user library by filename or description. Use short topic keywords, preferably in the language of the stored files. Returns metadata, not full document contents. Matching files are displayed automatically with open/download links and media previews. Do not invent contents, URLs or claim to have read a full document. If no results, say so. You may retry with shorter or translated keywords.',
+            'parameters'=>['type'=>'object','properties'=>['query'=>['type'=>'string','description'=>'Short filename or topic keywords, without conversational filler.'], 'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>5,'description'=>'Optional maximum number of matching files. If the user asks for one file, set 1. Omit to use the configured default.']], 'required'=>['query']]]];
+    }
+    public function execute(array $args,array $context=[]): mixed {
+        if (!is_string($args['query'] ?? null) || trim($args['query'])==='') throw new \InvalidArgumentException('Missing file query');
+        $config=ToolSettings::config('search_file',$context);
+        $limit=$args['limit'] ?? ($config['limit'] ?? 5);
+        if (!is_int($limit) || $limit<1 || $limit>5) {
+            throw new \InvalidArgumentException('File result limit must be an integer between 1 and 5');
+        }
+        $result=Memgine::library('search',User::id(),['query'=>trim($args['query']),'limit'=>$limit]);
+        $result['playback']=['autoplay'=>(bool)($config['autoplay'] ?? true),'loop'=>(bool)($config['loop'] ?? true)];
+        $result['message']='Files are displayed automatically. Describe only the metadata returned, not unobserved contents. Do not add image Markdown or fabricate links.';
+        return $result;
+    }
+}
+return new SearchFile();

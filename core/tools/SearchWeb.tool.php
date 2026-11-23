@@ -106,7 +106,7 @@ public function execute(
         );
       }
 
-    $config = require __DIR__ . '/SearchWeb.config.php';
+    $config = \mara\core\ToolSettings::config('search_web', $context);
 
     $endpoint = (string)(
         $config['endpoint'] ?? ''

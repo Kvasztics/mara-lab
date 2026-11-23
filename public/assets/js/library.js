@@ -11,10 +11,23 @@
     const refresh = document.getElementById('library-refresh');
     const dialog = document.getElementById('library-preview');
     const preview = document.getElementById('library-preview-body');
-    let busy = false, maximum = 0, previewUrl;
+    const descriptionDialog = document.getElementById('library-description-dialog');
+    const descriptionForm = descriptionDialog.querySelector('form');
+    const descriptionText = descriptionDialog.querySelector('textarea');
+    const descriptionStatus = descriptionDialog.querySelector('[data-description-status]');
+    const descriptionSave = descriptionDialog.querySelector('[data-description-save]');
+    const descriptionCancel = descriptionDialog.querySelector('[data-description-cancel]');
+    let descriptionId, descriptionVersion, descriptionGeneration = 0, descriptionSaving = false;
+    let busy = false, maximum = 0, previewUrl, pendingAnalysis = false, nextPoll = 0;
     const errorText = code => LANG['LIB_ERR_' + String(code).replace(/^library_/, '').toUpperCase()] || LANG.LIB_ERR_CONNECTION;
     const bytes = value => (value / 1048576).toFixed(2) + ' MiB';
     const actionIcons = {"open": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 3h7v7m0-7L10 14M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6\"/></svg>", "download": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5\"/></svg>", "delete": "<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7\"/></svg>"};
+    actionIcons.analyze = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="16" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 3-3 4 4M20 1v6m-3-3h6"/></svg>';
+    actionIcons.description = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6"/></svg>';
+    const documentStates = {queued:LANG.LIB_DOCUMENT_QUEUED, processing:LANG.LIB_DOCUMENT_PROCESSING,
+        ready:LANG.LIB_DOCUMENT_READY, failed:LANG.LIB_DOCUMENT_FAILED};
+    const states = {queued: LANG.LIB_VISION_QUEUED, processing: LANG.LIB_VISION_PROCESSING,
+                    ready: LANG.LIB_VISION_READY, failed: LANG.LIB_VISION_FAILED};
     function element(tag, text, className) {
         const node = document.createElement(tag);
         if (text !== undefined) node.textContent = text;
@@ -37,20 +50,27 @@
     function controls(disabled) {
         busy = disabled;
         form.querySelectorAll('button, input').forEach(node => node.disabled = disabled);
-        results.querySelectorAll('button').forEach(node => node.disabled = disabled);
+        results.querySelectorAll('button').forEach(node => node.disabled = disabled || node.dataset.analysisBusy === '1');
     }
     async function list() {
         const data = await request('list');
         maximum = Math.min(data.max_file_bytes, Number(root.dataset.phpLimit));
         quota.textContent = `${LANG.LIB_USAGE}: ${bytes(data.used_bytes)} / ${bytes(data.quota_bytes)} · ${LANG.LIB_MAX_FILE}: ${bytes(maximum)}`;
+        pendingAnalysis = data.files.some(file => ['queued','processing'].includes(file.analysis?.status));
+        const focused = document.activeElement?.closest('[data-file-action]');
+        const focusId = focused?.dataset.fileId, focusAction = focused?.dataset.fileAction;
         results.replaceChildren();
         if (!data.files.length) results.append(element('li', LANG.LIB_EMPTY));
         for (const file of data.files) {
             const row = element('li', undefined, 'library-file');
             const info = element('div', undefined, 'library-file-info');
-            info.append(element('strong', file.name), element('small', `${bytes(file.size)} · ${new Date(file.created_at).toLocaleString()} · ${LANG.LIB_STORED}`));
+            const stateLabels = file.processing_type === 'image' ? states : documentStates;
+            info.append(element('strong', file.name), element('small', `${bytes(file.size)} · ${new Date(file.created_at).toLocaleString()} · ${stateLabels[file.analysis?.status] || LANG.LIB_STORED}`));
             const actions = element('div', undefined, 'library-file-actions');
-            for (const [action, label] of [['open', LANG.LIB_OPEN], ['download', LANG.LIB_DOWNLOAD], ['delete', LANG.LIB_DELETE]]) {
+            const choices = [['open', LANG.LIB_OPEN], ['download', LANG.LIB_DOWNLOAD]];
+            if (file.analyzable) choices.push(['analyze', file.analysis?.status === 'ready' ? LANG.LIB_FILE_AGAIN : LANG.LIB_FILE_ANALYZE]);
+            choices.push(['description', LANG.LIB_DESCRIPTION_TITLE], ['delete', LANG.LIB_DELETE]);
+            for (const [action, label] of choices) {
                 const button = element('button', undefined, 'library-icon-button');
                 // Only fixed SVG constants are inserted; names and labels use text/attributes.
                 button.innerHTML = actionIcons[action];
@@ -59,16 +79,38 @@
                 button.type = 'button';
                 button.dataset.fileAction = action;
                 button.dataset.fileId = file.id;
+                if (file.analysis?.coverage?.partial) info.append(element('small', LANG.LIB_DOCUMENT_PARTIAL));
+            if (file.description?.source === 'manual') button.dataset.manualVersion = file.description.version;
+                if (action === 'analyze' && ['queued','processing'].includes(file.analysis?.status)) {
+                    button.dataset.analysisBusy = '1'; button.disabled = true;
+                }
                 actions.append(button);
+            }
+            if (file.description?.source === 'manual') info.append(element('small', LANG.LIB_DESCRIPTION_MANUAL));
+            if (file.analysis?.error) {
+                const reason = LANG['LIB_' + file.analysis.error.toUpperCase()] || file.analysis.error;
+                info.append(element('small', `${stateLabels.failed}: ${reason}`, 'library-analysis-error'));
             }
             row.append(actions, info); results.append(row);
         }
+        if (focusId) Array.from(results.querySelectorAll('[data-file-action]')).find(node => node.dataset.fileId === focusId && node.dataset.fileAction === focusAction)?.focus({preventScroll:true});
     }
     function toBlob(data) {
         const raw = atob(data.content_base64);
         const buffer = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) buffer[i] = raw.charCodeAt(i);
         return new Blob([buffer], {type:data.mime});
+    }
+    function clearPreview() {
+        for (const video of preview.querySelectorAll('video')) {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+        }
+        for (const frame of preview.querySelectorAll('iframe')) frame.src = 'about:blank';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        preview.replaceChildren();
     }
     function download(blob, name) {
         const url = URL.createObjectURL(blob);
@@ -118,7 +160,19 @@
         if (action === 'delete' && !window.confirm(LANG.LIB_DELETE_CONFIRM)) return;
         controls(true); status.textContent = LANG.LIB_LOADING;
         try {
-            if (action === 'delete') {
+            if (action === 'description') {
+                await openDescription(button.dataset.fileId);
+                status.textContent = '';
+            } else if (action === 'analyze') {
+                const fields = {file_id:button.dataset.fileId};
+                if (button.dataset.manualVersion) {
+                    if (!window.confirm(LANG.LIB_DESCRIPTION_OVERWRITE)) { status.textContent = ''; return; }
+                    fields.overwrite_manual = '1';
+                    fields.description_version = button.dataset.manualVersion;
+                }
+                await request('analyze', fields);
+                await list(); status.textContent = LANG.LIB_FILE_QUEUED;
+            } else if (action === 'delete') {
                 await request('delete', {file_id:button.dataset.fileId});
                 await list(); status.textContent = LANG.LIB_DELETED;
             } else {
@@ -128,14 +182,34 @@
                     download(blob, data.file.name);
                     status.textContent = action === 'open' ? LANG.LIB_DOWNLOAD_ONLY : '';
                 } else {
-                    if (previewUrl) URL.revokeObjectURL(previewUrl);
-                    previewUrl = null;
+                    clearPreview();
                     document.getElementById('library-preview-title').textContent = data.file.name;
-                    preview.replaceChildren();
+                    const toolbar = element('div', undefined, 'library-preview-toolbar');
+                    const fallback = element('button', LANG.LIB_DOWNLOAD, 'btn');
+                    fallback.type = 'button';
+                    fallback.addEventListener('click', () => download(blob, data.file.name));
+                    toolbar.append(fallback); preview.append(toolbar);
                     if (data.file.preview === 'image') {
                         const image = element('img'); image.alt = data.file.name;
-                        image.onerror = () => { preview.replaceChildren(element('p', LANG.LIB_IMAGE_ERROR)); };
+                        image.onerror = () => { image.replaceWith(element('p', LANG.LIB_IMAGE_ERROR)); };
                         previewUrl = URL.createObjectURL(blob); image.src = previewUrl; preview.append(image);
+                    } else if (data.file.preview === 'video') {
+                        const video = element('video');
+                        video.controls = true;
+                        video.preload = 'metadata';
+                        video.playsInline = true;
+                        video.setAttribute('aria-label', data.file.name);
+                        const error = element('p', LANG.LIB_VIDEO_ERROR);
+                        error.hidden = true;
+                        video.addEventListener('error', () => { error.hidden = false; });
+                        previewUrl = URL.createObjectURL(blob); video.src = previewUrl;
+                        preview.append(video, error);
+                    } else if (data.file.preview === 'pdf') {
+                        const frame = element('iframe');
+                        frame.className = 'library-pdf-frame';
+                        frame.title = data.file.name;
+                        previewUrl = URL.createObjectURL(blob); frame.src = previewUrl;
+                        preview.append(frame, element('p', LANG.LIB_PDF_FALLBACK));
                     } else {
                         const content = await blob.text();
                         preview.append(element('pre', content));
@@ -146,9 +220,63 @@
         } catch (error) { status.textContent = error.message; }
         finally { controls(false); }
     });
-    dialog.addEventListener('close', () => {
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = null; preview.replaceChildren();
+    async function openDescription(fileId) {
+        descriptionId = fileId;
+        descriptionVersion = null;
+        const ticket = ++descriptionGeneration;
+        descriptionText.value = '';
+        descriptionText.disabled = descriptionSave.disabled = true;
+        descriptionStatus.textContent = LANG.LIB_DESCRIPTION_LOADING;
+        descriptionDialog.querySelector('[data-description-name]').textContent = '';
+        descriptionDialog.showModal();
+        try {
+            const data = await request('description', {file_id:fileId});
+            if (ticket !== descriptionGeneration || !descriptionDialog.open) return;
+            descriptionDialog.querySelector('[data-description-name]').textContent = data.name;
+            descriptionText.value = data.description.text;
+            descriptionVersion = data.description.version;
+            descriptionText.disabled = descriptionSave.disabled = data.busy;
+            descriptionStatus.textContent = data.busy ? LANG.LIB_ERR_DESCRIPTION_BUSY :
+                data.description.source === 'manual' ? LANG.LIB_DESCRIPTION_MANUAL : '';
+            if (!data.busy) descriptionText.focus();
+        } catch (error) {
+            if (ticket === descriptionGeneration && descriptionDialog.open) descriptionStatus.textContent = error.message;
+        }
+    }
+    descriptionForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (descriptionSaving || descriptionText.disabled || !descriptionVersion) return;
+        descriptionSaving = true;
+        descriptionText.disabled = descriptionSave.disabled = descriptionCancel.disabled = true;
+        descriptionStatus.textContent = LANG.LIB_DESCRIPTION_SAVING;
+        try {
+            const data = await request('description-save', {file_id:descriptionId, version:descriptionVersion, description:descriptionText.value});
+            descriptionVersion = data.description.version;
+            descriptionStatus.textContent = LANG.LIB_DESCRIPTION_SAVED;
+            try { await list(); } catch (error) { status.textContent = error.message; }
+        } catch (error) { descriptionStatus.textContent = error.message; }
+        finally {
+            descriptionSaving = false;
+            descriptionText.disabled = descriptionSave.disabled = descriptionCancel.disabled = false;
+        }
     });
+    descriptionCancel.addEventListener('click', () => { if (!descriptionSaving) descriptionDialog.close(); });
+    descriptionDialog.addEventListener('cancel', event => { if (descriptionSaving) event.preventDefault(); });
+    descriptionDialog.addEventListener('close', () => {
+        descriptionGeneration++;
+        const fileId = descriptionId;
+        descriptionId = descriptionVersion = null;
+        Array.from(results.querySelectorAll('[data-file-action="description"]')).find(button => button.dataset.fileId === fileId)?.focus();
+    });
+    dialog.addEventListener('close', clearPreview);
+    async function pollAnalysis() {
+        if (!pendingAnalysis || busy || descriptionDialog.open || document.hidden || Date.now() < nextPoll) return;
+        controls(true);
+        try { await list(); }
+        catch (error) { status.textContent = error.message; nextPoll = Date.now() + 60000; }
+        finally { controls(false); }
+    }
+    setInterval(pollAnalysis, 5000);
+    document.addEventListener('visibilitychange', pollAnalysis);
     refresh.click();
 })();

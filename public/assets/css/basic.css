@@ -4091,3 +4091,68 @@ img {
 .library-preview::backdrop { background: rgb(0 0 0 / 45%); }
 .library-preview img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; margin: auto; }
 .library-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 65vh; overflow: auto; }
+
+
+.library-description { margin-top: 6px; font-size: 13px; }
+.library-description summary { cursor: pointer; color: #1976d2; }
+.library-description p { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.library-file-info small.library-analysis-error { color: #b42318; }
+
+.chat-notes-dialog [data-description-status] { min-height: 1.5em; }
+.chat-notes-dialog [data-description-name] { overflow-wrap: anywhere; }
+
+
+.library-preview-toolbar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.library-preview video { display: block; width: 100%; max-height: 65vh; background: #111; }
+.library-pdf-frame { display: block; width: 100%; height: 65vh; border: 0; background: #f1f3f5; }
+
+.model-tool-item.has-parameters{background:#e3e6eb}.tool-settings-toggle{border:0;background:transparent;color:inherit;padding:0;cursor:pointer;font:inherit}#tool-settings-panels fieldset{border:1px solid #d5dae1;border-radius:8px;padding:14px;margin-top:12px}#tool-settings-panels fieldset[hidden]{display:none}.tool-setting-field{display:flex;align-items:center;gap:16px;margin:8px 0}.tool-setting-field span{flex:1}.tool-setting-field input:not([type=checkbox]),.tool-setting-field select{width:55%;min-width:0;padding:7px}.tool-settings-toggle:focus-visible{outline:2px solid #1678db}
+
+/* Tool editors use the same typography and controls as Settings. */
+#tool-settings-panels legend,
+#tool-settings-panels .tool-setting-field > span {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: #66717d;
+}
+#tool-settings-panels .tool-setting-field input:not([type="checkbox"]),
+#tool-settings-panels .tool-setting-field select {
+    box-sizing: border-box;
+    height: 38px;
+    padding: 0 11px;
+    border: 1px solid rgba(45, 55, 65, .20);
+    border-radius: 6px;
+    outline: none;
+    background: #fff;
+    color: #3f4852;
+    font: inherit;
+    font-size: 13px;
+    transition: border-color .15s ease, background .15s ease;
+}
+#tool-settings-panels .tool-setting-field input:not([type="checkbox"]):hover,
+#tool-settings-panels .tool-setting-field select:hover {
+    border-color: rgba(45, 55, 65, .32);
+}
+#tool-settings-panels .tool-setting-field input:not([type="checkbox"]):focus,
+#tool-settings-panels .tool-setting-field select:focus {
+    border-color: #2684ff;
+    box-shadow: 0 0 0 2px rgba(38, 132, 255, .08);
+}
+@media (max-width: 600px) {
+    #tool-settings-panels .tool-setting-field { flex-wrap: wrap; gap: 6px; }
+    #tool-settings-panels .tool-setting-field > span { flex-basis: 100%; }
+    #tool-settings-panels .tool-setting-field input:not([type="checkbox"]),
+    #tool-settings-panels .tool-setting-field select { width: 100%; }
+}
+
+/* Media stays beside flowing text; classic images retain their 140px width. */
+.message-with-image { display: flow-root; }
+.message-with-image > .message-image { float: left; width: 140px; margin: 0 14px 8px 0; }
+.chat-library-result { display: flow-root; padding: 10px 0; margin-bottom: 12px; border-bottom: 1px solid #e3e6eb; font-size: 13px; }
+.chat-library-media { float: left; width: 40%; margin: 0 14px 8px 0; }
+.chat-library-media img,.chat-library-media video { display: block; width: 100%; height: auto; border-radius: 8px; }
+.chat-library-document { display: block; border: 1px solid #d5dae1; border-radius: 8px; padding: 18px; overflow-wrap: anywhere; }
+.chat-library-description { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.chat-library-result strong { overflow-wrap: anywhere; }
+.library-result-missing { color: #66717d; font-size: 13px; }

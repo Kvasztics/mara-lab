@@ -1,0 +1,267 @@
+{
+  "tools": [
+    {
+      "name": "search_file",
+      "parameters": [
+        {
+          "name": "autoplay",
+          "value": true,
+          "input": "switch",
+          "langvalue": "TOOL_PARAM_AUTOPLAY",
+          "type": "boolean"
+        },
+        {
+          "name": "loop",
+          "value": true,
+          "input": "switch",
+          "langvalue": "TOOL_PARAM_LOOP",
+          "type": "boolean"
+        },
+        {
+          "name": "limit",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_FILE_LIMIT",
+          "type": "integer",
+          "min": 1,
+          "max": 5
+        }
+      ]
+    },
+    {
+      "name": "search_web",
+      "parameters": [
+        {
+          "name": "endpoint",
+          "value": "http://127.0.0.1:8081/search",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_ENDPOINT",
+          "type": "string"
+        },
+        {
+          "name": "limit",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_LIMIT",
+          "type": "integer",
+          "min": 1,
+          "max": 20
+        },
+        {
+          "name": "timeout",
+          "value": 20,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 600
+        },
+        {
+          "name": "connect_timeout",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_CONNECT_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 60
+        }
+      ]
+    },
+    {
+      "name": "visit_webpage",
+      "parameters": [
+        {
+          "name": "max_length",
+          "value": 15000,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_MAX_LENGTH",
+          "type": "integer",
+          "min": 100,
+          "max": 100000
+        },
+        {
+          "name": "timeout",
+          "value": 20,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 600
+        },
+        {
+          "name": "connect_timeout",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_CONNECT_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 60
+        },
+        {
+          "name": "max_redirects",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_MAX_REDIRECTS",
+          "type": "integer",
+          "min": 0,
+          "max": 10
+        },
+        {
+          "name": "user_agent",
+          "value": "Mozilla/5.0 MaraWebReader/1.0",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_USER_AGENT",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "generate_image",
+      "parameters": [
+        {
+          "name": "backends.forge.timeout",
+          "value": 300,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 1800
+        },
+        {
+          "name": "backends.forge.request.steps",
+          "value": 20,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_STEPS",
+          "type": "integer",
+          "min": 1,
+          "max": 150
+        },
+        {
+          "name": "backends.forge.request.width",
+          "value": 1024,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_WIDTH",
+          "type": "integer",
+          "min": 64,
+          "max": 4096
+        },
+        {
+          "name": "backends.forge.request.height",
+          "value": 1024,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_HEIGHT",
+          "type": "integer",
+          "min": 64,
+          "max": 4096
+        },
+        {
+          "name": "backends.forge.request.cfg_scale",
+          "value": 7.0,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_CFG_SCALE",
+          "type": "number",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "name": "backends.forge.request.sampler_name",
+          "value": "k_dpmpp_2m",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_SAMPLER_NAME",
+          "type": "string"
+        },
+        {
+          "name": "backends.qwen2.timeout",
+          "value": 600,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 1800
+        },
+        {
+          "name": "backends.qwen2.request.steps",
+          "value": 20,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_STEPS",
+          "type": "integer",
+          "min": 1,
+          "max": 150
+        },
+        {
+          "name": "backends.qwen2.request.width",
+          "value": 1024,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_WIDTH",
+          "type": "integer",
+          "min": 64,
+          "max": 4096
+        },
+        {
+          "name": "backends.qwen2.request.height",
+          "value": 1024,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_HEIGHT",
+          "type": "integer",
+          "min": 64,
+          "max": 4096
+        },
+        {
+          "name": "backends.qwen2.request.cfg_scale",
+          "value": 1.0,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_CFG_SCALE",
+          "type": "number",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "name": "backends.qwen2.request.sampler_name",
+          "value": "Euler",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_SAMPLER_NAME",
+          "type": "string"
+        },
+        {
+          "name": "backends.forge.request.negative_prompt",
+          "value": "blurry, low quality, distorted, extra limbs, bad anatomy, deformed",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_NEGATIVE_PROMPT",
+          "type": "string"
+        },
+        {
+          "name": "backends.forge.request.scheduler",
+          "value": "karras",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_SCHEDULER",
+          "type": "string"
+        },
+        {
+          "name": "backends.forge.request.sd_model_checkpoint",
+          "value": "SDXL_bigLust_v16.safetensors",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_FORGE_REQUEST_SD_MODEL_CHECKPOINT",
+          "type": "string"
+        },
+        {
+          "name": "backends.qwen2.request.seed",
+          "value": -1,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_SEED",
+          "type": "integer",
+          "min": -1,
+          "max": 2147483647
+        },
+        {
+          "name": "backends.qwen2.request.batch_size",
+          "value": 1,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_BACKENDS_QWEN2_REQUEST_BATCH_SIZE",
+          "type": "integer",
+          "min": 1,
+          "max": 8
+        }
+      ]
+    }
+  ]
+}

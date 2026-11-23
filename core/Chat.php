@@ -644,6 +644,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         $maxRounds        = 6;
         $finalResponse    = false;
         $rating           = null;
+        $libraryResults   = [];
         $generatedImage   = null;
         $generatedPrompt  = null;
         $assistantContent = [];
@@ -744,6 +745,12 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 * Keep rate_user result for persistence/UI.
                 * The image belongs to the UI, not to the model.
                 */
+                if ($name === 'search_file' && !empty($toolResult['success'])) {
+                    foreach (($toolResult['result']['files'] ?? []) as $file) {
+                        $libraryResults[$file['id']] = ['id'=>$file['id'], 'playback'=>$toolResult['result']['playback'] ?? []];
+                    }
+                    $libraryResults = array_slice($libraryResults, 0, 10, true);
+                }
                 $toolMessageResult = $toolResult;
                 if (
                     $name === 'generate_image' &&
@@ -863,6 +870,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           'usage' => $response->usage,
           'meta'  => $response->meta,
           'memory' => $memoryDiagnostics,
+          'library_results' => array_values($libraryResults),
         ];
 
         /*
@@ -925,6 +933,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
               'message'    => $content,
               'id'         => $messageId,
               'image'      => $generatedImage,
+              'library_results' => array_values($libraryResults),
               'voice_text' => VoiceText::clean($content),
               'memory_diagnostics' => $memoryDiagnostics
             ]
@@ -1055,6 +1064,7 @@ public function change(int $chatId): ?string
                   'message'    => $message,
                   'id'         => $id,
                   'image'      => $image,
+                  'library_results' => json_decode((string)($row['metrics'] ?? ''), true)['library_results'] ?? [],
                   'voice_text' => VoiceText::clean($message),
                   'memory_diagnostics' => json_decode((string)($row['metrics'] ?? ''), true)['memory'] ?? null
                 ]

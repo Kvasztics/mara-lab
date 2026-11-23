@@ -2436,3 +2436,51 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+// Configurable tool chips. Saved values belong to the selected character.
+document.addEventListener('DOMContentLoaded', () => {
+    const dataNode=document.getElementById('tool-settings-data');
+    if (!dataNode) return;
+    const data=JSON.parse(dataNode.textContent), list=document.getElementById('active-tools');
+    const panels=document.getElementById('tool-settings-panels'), hidden=document.getElementById('tool-settings-value');
+    const values=Object.assign({}, data.values || {}), built=new Map();
+    function sync(){ hidden.value=JSON.stringify(values); }
+    function enhance(){
+        list.querySelectorAll('.model-tool-item').forEach(chip=>{
+            if(chip.dataset.configured) return;
+            const tool=data.tools.find(t=>t.name===chip.dataset.tool);
+            if(!tool || !tool.parameters.length) return;
+            chip.dataset.configured='1'; chip.classList.add('has-parameters');
+            const button=document.createElement('button');button.type='button';button.className='tool-settings-toggle';
+            button.textContent=tool.name;button.setAttribute('aria-expanded','false');
+            chip.querySelector('span').replaceWith(button);
+            let panel=built.get(tool.name);
+            if(!panel){
+                panel=document.createElement('fieldset');panel.hidden=true;panel.id='tool-settings-'+tool.name;
+                const title=document.createElement('legend');title.textContent=tool.name;panel.append(title);
+                if(!values[tool.name]) values[tool.name]={};
+                tool.parameters.forEach(p=>{
+                    const label=document.createElement('label');label.className='tool-setting-field';
+                    const caption=document.createElement('span');caption.textContent=p.label;label.append(caption);
+                    const input=document.createElement(Array.isArray(p.input)?'select':'input');
+                    const value=Object.prototype.hasOwnProperty.call(values[tool.name],p.name)?values[tool.name][p.name]:p.value;
+                    if(Array.isArray(p.input))p.input.forEach(v=>{const o=document.createElement('option');o.value=String(v);o.textContent=String(v);input.append(o);});
+                    else input.type=p.input==='switch'?'checkbox':p.type==='string'?'text':'number';
+                    if(p.min!==undefined){input.min=p.min;input.max=p.max;}
+                    if(p.type==='number')input.step='any';
+                    if(p.input==='switch')input.checked=value;else input.value=String(value);
+                    values[tool.name][p.name]=value;
+                    input.addEventListener('change',()=>{
+                        let v=p.input==='switch'?input.checked:p.type==='integer'||p.type==='number'?Number(input.value):input.value;
+                        if(Array.isArray(p.input))v=p.input.find(x=>String(x)===input.value);
+                        values[tool.name][p.name]=v;sync();
+                    });label.append(input);panel.append(label);
+                }); panels.append(panel);built.set(tool.name,panel);
+            }
+            button.setAttribute('aria-controls',panel.id);
+            button.addEventListener('click',()=>{const show=panel.hidden;built.forEach(p=>p.hidden=true);list.querySelectorAll('.tool-settings-toggle').forEach(b=>b.setAttribute('aria-expanded','false'));panel.hidden=!show;button.setAttribute('aria-expanded',String(show));});
+        });
+        built.forEach((p,name)=>{if(!Array.from(list.children).some(c=>c.dataset.tool===name))p.hidden=true;});sync();
+    }
+    new MutationObserver(enhance).observe(list,{childList:true});enhance();
+});

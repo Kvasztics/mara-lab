@@ -26,7 +26,7 @@ final class Memgine
 
     public static function library(string $action, int $user, array $fields = []): array
     {
-        if (!in_array($action, ['list', 'upload', 'get', 'delete'], true) || !self::enabled()) {
+        if (!in_array($action, ['search', 'list', 'upload', 'get', 'delete', 'analyze', 'description', 'description-save'], true) || !self::enabled()) {
             throw new \RuntimeException('library_disabled');
         }
         return self::request('library/'.$action, $user, 0, null, $fields, 200);

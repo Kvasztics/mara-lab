@@ -183,6 +183,50 @@ public function transcribe($var = []): void
  * @param array $var
  * @return void
  */
+public function libraryfile($var = []): void
+  {
+    User::loggedIn();
+    $id = $var[0] ?? '';
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D',$id)) { http_response_code(404); exit; }
+    $user=User::id(); session_write_close();
+    try {
+        $data=Memgine::library('get',$user,['file_id'=>$id]);
+        $bytes=base64_decode($data['content_base64'] ?? '',true);
+        if ($bytes===false || !isset($data['file'])) throw new \RuntimeException('Missing file');
+    } catch (\Throwable $e) { error_log('Mara library media: '.$e->getMessage()); http_response_code(404); exit; }
+    // Clear all bootstrap/controller output before sending exact byte ranges.
+    @ini_set('zlib.output_compression', '0');
+    while (ob_get_level() > 0) {
+        if (!@ob_end_clean()) break;
+    }
+    if (headers_sent($source, $line)) {
+        error_log('Mara library media: headers already sent at '.$source.':'.$line);
+        exit;
+    }
+    header_remove('Content-Encoding');
+    header_remove('Content-Length');
+    header('X-Accel-Buffering: no');
+    $file=$data['file']; $preview=$file['preview'] ?? 'download';
+    $inline=in_array($preview,['image','video','pdf','text'],true) && !isset($_GET['download']);
+    $mime=$preview==='text'?'text/plain; charset=utf-8':($data['mime'] ?? 'application/octet-stream');
+    header('Content-Type: '.$mime); header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, no-store'); header('Accept-Ranges: bytes');
+    header("Content-Disposition: ".($inline?'inline':'attachment')."; filename=\"library-file\"; filename*=UTF-8''".rawurlencode($file['name']));
+    $length=strlen($bytes); $start=0; $end=$length-1;
+    if (isset($_SERVER['HTTP_RANGE'])) {
+        if (!preg_match('/^bytes=(\d*)-(\d*)$/D',$_SERVER['HTTP_RANGE'],$range) || ($range[1]==='' && $range[2]==='')) {
+            http_response_code(416); header('Content-Range: bytes */'.$length); exit;
+        }
+        if ($range[1]==='') { $start=max(0,$length-(int)$range[2]); }
+        else { $start=(int)$range[1]; if ($range[2]!=='') $end=min($end,(int)$range[2]); }
+        if ($start>$end || $start>=$length) { http_response_code(416); header('Content-Range: bytes */'.$length); exit; }
+        http_response_code(206); header("Content-Range: bytes $start-$end/$length");
+    }
+    header('Content-Length: '.($end-$start+1));
+    if ($_SERVER['REQUEST_METHOD']!=='HEAD') echo substr($bytes,$start,$end-$start+1);
+    exit;
+  }
+
 public function library($var = []): void
   {
     User::loggedIn();

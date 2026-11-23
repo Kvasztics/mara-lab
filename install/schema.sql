@@ -379,6 +379,25 @@ ALTER TABLE `chat_messages`
 --
 ALTER TABLE `rag_chunks`
   ADD CONSTRAINT `fk_rag_document` FOREIGN KEY (`document_id`) REFERENCES `rag_documents` (`id`) ON DELETE CASCADE;
+-- Mara Lab / MySQL 8.0: per-model tool setting overrides.
+-- Run in the maralab database. Requires the existing InnoDB models table.
+-- Tool definitions, labels, input types and defaults belong to tools.json.
+-- No rows are seeded: each model initially inherits the JSON defaults.
+-- This script does not remove the old experimental tool_parameters table.
+
+CREATE TABLE IF NOT EXISTS `model_tool_settings` (
+    `model_id` INT NOT NULL,
+    `tool_name` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `parameter_name` VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    `value` JSON NOT NULL,
+    `updated_at` TIMESTAMP NOT NULL
+        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`model_id`, `tool_name`, `parameter_name`),
+    CONSTRAINT `fk_model_tool_settings_model`
+        FOREIGN KEY (`model_id`) REFERENCES `models` (`id`)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

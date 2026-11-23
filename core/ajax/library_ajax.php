@@ -14,7 +14,7 @@ final class library_ajax
         $action = $_POST['operation'] ?? null;
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($token) ||
             empty($_SESSION['library_csrf']) || !hash_equals($_SESSION['library_csrf'], $token) ||
-            !in_array($action, ['list', 'upload', 'get', 'delete'], true)) {
+            !in_array($action, ['list', 'upload', 'get', 'delete', 'analyze', 'description', 'description-save'], true)) {
             http_response_code(403);
             echo json_encode(['error' => 'library_request']);
             return;
@@ -35,10 +35,25 @@ final class library_ajax
                 $content = file_get_contents($file['tmp_name']);
                 if ($content === false) throw new \RuntimeException('library_upload');
                 $fields = ['name' => $file['name'], 'content_base64' => base64_encode($content)];
-            } elseif (in_array($action, ['get', 'delete'], true)) {
+            } elseif (in_array($action, ['get', 'delete', 'analyze', 'description', 'description-save'], true)) {
                 $id = $_POST['file_id'] ?? null;
                 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) throw new \RuntimeException('library_id');
                 $fields['file_id'] = $id;
+                if ($action === 'analyze') {
+                    $fields['reprocess'] = true;
+                    $fields['overwrite_manual'] = ($_POST['overwrite_manual'] ?? '') === '1';
+                    $fields['description_version'] = is_string($_POST['description_version'] ?? null) ? $_POST['description_version'] : '';
+                }
+                if ($action === 'description-save') {
+                    $text = $_POST['description'] ?? null;
+                    $version = $_POST['version'] ?? null;
+                    if (!is_string($text) || strlen($text)>64000 || !preg_match('//u',$text) ||
+                        !is_string($version) || !preg_match('/^[a-f0-9]{64}$/D',$version)) {
+                        throw new \RuntimeException('library_description_limit');
+                    }
+                    $fields['description'] = $text;
+                    $fields['version'] = $version;
+                }
             }
             echo json_encode(Memgine::library($action, $user, $fields), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $error) {

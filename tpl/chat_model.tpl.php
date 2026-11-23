@@ -5,16 +5,17 @@
 
         <?php if (!empty($image)): ?>
 
-            <div class="message-image">
+            <a class="message-image" href="<?= htmlspecialchars((string)$image, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener">
 
                 <img
                     src="<?php echo $image; ?>"
                     alt="Generált kép">
 
-            </div>
+            </a>
 
         <?php endif; ?>
 
+        <?= \mara\core\LibraryResults::render(is_array($library_results ?? null) ? $library_results : []) ?>
         <div class="message-content-column">
 
             <div class="model-message-content"><?= htmlspecialchars((string)$message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>

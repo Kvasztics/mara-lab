@@ -122,7 +122,7 @@ public function execute(
         );
       }
 
-    $config = require __DIR__ . '/VisitWebpage.config.php';
+    $config = \mara\core\ToolSettings::config('visit_webpage', $context);
 
     $ch = curl_init($url);
 

@@ -359,6 +359,12 @@ public function save(array $input, ?string $cardData = null): int|false
           }
       }
 
+    if (isset($input['tool_settings'])) {
+        $decoded = json_decode((string)$input['tool_settings'], true, 64, JSON_THROW_ON_ERROR);
+        if (!is_array($decoded)) throw new \InvalidArgumentException('Invalid tool settings');
+        $input['_validated_tool_settings'] = ToolSettings::validate($decoded);
+    }
+
     /*
      * Parameters
      */
@@ -544,7 +550,7 @@ public function save(array $input, ?string $cardData = null): int|false
     ];
 
     // Character-card import already wraps this call in a transaction.
-    if ($cardData !== null || !isset($input['psyche'])) {
+    if ($cardData !== null || (!isset($input['psyche']) && !isset($input['_validated_tool_settings']))) {
         return $this->persistModel($modelId, $data, $input);
     }
 
@@ -583,6 +589,7 @@ private function persistModel(int $modelId, array $data, array $input): int|fals
         return false;
     }
 
+    if (isset($input['_validated_tool_settings'])) ToolSettings::save($modelId, $input['_validated_tool_settings']);
     return $modelId;
   }
 /** True only for capabilities discovered for this exact base model/projector. */
