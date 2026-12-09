@@ -183,6 +183,28 @@ public function transcribe($var = []): void
  * @param array $var
  * @return void
  */
+public function cadfile($var = []): void
+  {
+    User::loggedIn();
+    $id=$var[0] ?? ''; $part=$var[1] ?? 'html'; $user=User::id();
+    session_write_close();
+    try { $path=CadDrawing::artifact($user,(string)$id,(string)$part); }
+    catch (\Throwable $e) { http_response_code(404);exit; }
+    @ini_set('zlib.output_compression','0');
+    while (ob_get_level()>0) if (!@ob_end_clean()) break;
+    if (headers_sent()) { error_log('Mara CAD: unexpected output before file response');exit; }
+    $types=['html'=>'text/html; charset=utf-8','svg'=>'image/svg+xml; charset=utf-8','dxf'=>'application/dxf','json'=>'application/json; charset=utf-8','report'=>'application/json; charset=utf-8','program'=>'text/plain; charset=utf-8'];
+    header_remove('Content-Encoding');header_remove('Content-Length');
+    header('Content-Type: '.$types[$part]);header('X-Content-Type-Options: nosniff');header('Cache-Control: private, no-store');
+    header("Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts");
+    $attachment=in_array($part,['dxf','json','report','program'],true);
+    $extension=$part==='report'?'report.json':($part==='program'?'cad.txt':$part);
+    header('Content-Disposition: '.($attachment?'attachment':'inline').'; filename="mara-cad-'.$id.'.'.$extension.'"');
+    header('Content-Length: '.filesize($path));
+    if ($_SERVER['REQUEST_METHOD']!=='HEAD') readfile($path);
+    exit;
+  }
+
 public function libraryfile($var = []): void
   {
     User::loggedIn();

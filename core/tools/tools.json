@@ -262,6 +262,18 @@
           "max": 8
         }
       ]
+    },
+    {
+      "name": "show_results",
+      "parameters": []
+    },
+    {
+      "name": "create_cad",
+      "parameters": []
+    },
+    {
+      "name": "cad_program",
+      "parameters": []
     }
   ]
 }

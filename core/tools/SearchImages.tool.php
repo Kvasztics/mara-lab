@@ -22,14 +22,17 @@ final class SearchImages implements ToolInterface
             'function' => [
                 'name' => $this->name(),
                 'description' =>
-                    'Search the internet for existing images. '
+                    'Search the internet for existing images as private candidates. '
                     . 'Returns image URLs and the webpages where they were found. '
                     . 'Use this tool when the user asks to find or show existing images from the internet. '
                     . 'Preserve exact names, locations and important keywords. '
                     . 'Only present image URLs returned by this tool, and include their source page links when available. '
                     . 'Never invent, reconstruct or modify image URLs. '
                     . 'Search results are not proof that an image was inspected or that reuse is permitted. '
-                    . 'If no results are returned, say that no usable image links were found.',
+                    . 'If no results are returned, say that no usable image links were found. '
+                    . 'Images are not displayed by searching. Select the best candidates and call show_results '
+                    . 'with their result_ids. Respect the requested count; otherwise choose useful results. '
+                    . 'Do not embed the images again in Markdown after show_results.',
                 'parameters' => [
                     'type' => 'object',
                     'properties' => [
@@ -63,7 +66,7 @@ final class SearchImages implements ToolInterface
             throw new \RuntimeException('Missing image search query.');
         }
 
-        $config = require __DIR__ . '/SearchWeb.config.php';
+        $config = \mara\core\ToolSettings::config('search_web', $context);
         $endpoint = self::validUrl($config['endpoint'] ?? null);
         if ($endpoint === '') {
             throw new \RuntimeException('Image search endpoint is not configured.');

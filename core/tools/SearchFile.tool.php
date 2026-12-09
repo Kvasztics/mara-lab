@@ -7,7 +7,7 @@ final class SearchFile implements ToolInterface {
     public function status(): string { return LANG['STATUS_SEARCHFILE']; }
     public function definition(): array {
         return ['type'=>'function','function'=>['name'=>$this->name(),
-            'description'=>'Find files in the signed-in user library by filename or description. Use short topic keywords, preferably in the language of the stored files. Returns metadata, not full document contents. Matching files are displayed automatically with open/download links and media previews. Do not invent contents, URLs or claim to have read a full document. If no results, say so. You may retry with shorter or translated keywords.',
+            'description'=>'Find files in the signed-in user library by filename or description. Use short topic keywords, preferably in the language of the stored files. Returns metadata, not full document contents. Search results are private candidates, not displayed. Compare them and call show_results with only the chosen result_ids to display files. Respect the number the user requests; without a number choose as many as useful, including all if appropriate. Do not invent contents, URLs or claim to have read a full document. If no results, say so. You may retry with shorter or translated keywords.',
             'parameters'=>['type'=>'object','properties'=>['query'=>['type'=>'string','description'=>'Short filename or topic keywords, without conversational filler.'], 'limit'=>['type'=>'integer','minimum'=>1,'maximum'=>5,'description'=>'Optional maximum number of matching files. If the user asks for one file, set 1. Omit to use the configured default.']], 'required'=>['query']]]];
     }
     public function execute(array $args,array $context=[]): mixed {
@@ -19,7 +19,7 @@ final class SearchFile implements ToolInterface {
         }
         $result=Memgine::library('search',User::id(),['query'=>trim($args['query']),'limit'=>$limit]);
         $result['playback']=['autoplay'=>(bool)($config['autoplay'] ?? true),'loop'=>(bool)($config['loop'] ?? true)];
-        $result['message']='Files are displayed automatically. Describe only the metadata returned, not unobserved contents. Do not add image Markdown or fabricate links.';
+        $result['message']='Candidates only. Use show_results to display selected result_ids. Describe metadata only; do not invent contents or links.';
         return $result;
     }
 }

@@ -1244,6 +1244,9 @@
             <div class="model-tool-add">
                 <select id="tool-select">
                     <option value=""><?php echo LANG['MODEL_ADD_TOOL']; ?></option>
+                    <option value="cad_program">cad_program</option>
+                    <option value="create_cad">create_cad</option>
+                    <option value="show_results">show_results</option>
                     <option value="search_file">search_file</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>

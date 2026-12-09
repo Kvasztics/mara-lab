@@ -15,6 +15,8 @@
 
         <?php endif; ?>
 
+        <?= \mara\core\CadDrawing::render(is_array($cad_drawings ?? null) ? $cad_drawings : []) ?>
+        <?= \mara\core\SearchResults::render(is_array($shown_results ?? null) ? $shown_results : []) ?>
         <?= \mara\core\LibraryResults::render(is_array($library_results ?? null) ? $library_results : []) ?>
         <div class="message-content-column">
 

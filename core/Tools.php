@@ -79,7 +79,9 @@ public function registry(): ToolRegistry
  */
 public function get(array $names): array
   {
-    return $this->registry->definitions($names);
+    if (in_array('create_cad',$names,true)) $names[]='cad_program';
+    if (array_intersect($names, ['search_file','search_images','search_web'])) $names[]='show_results';
+    return $this->registry->definitions(array_values(array_unique($names)));
   }
 }
 ?>

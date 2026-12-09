@@ -129,6 +129,10 @@ find "$DEST" -type d -exec chmod 0755 {} +
 find "$DEST" -type f -exec chmod 0644 {} +
 chmod 0640 "$DEST/config/config.php"
 install -d -o www-data -g www-data -m 0750 "$DEST/var/log" "$DEST/var/run"
+install -d -o www-data -g www-data -m 0700 "$DEST/var/cad"
+chown -R www-data:www-data "$DEST/var/cad"
+find "$DEST/var/cad" -type d -exec chmod 0700 {} +
+find "$DEST/var/cad" -type f -exec chmod 0600 {} +
 install -d -o www-data -g www-data -m 0755 "$DEST/public/genimages"
 chown -R www-data:www-data "$DEST/public/assets/img/models"
 cat > "/etc/nginx/sites-available/$SITE" <<EOF

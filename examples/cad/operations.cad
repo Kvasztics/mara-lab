@@ -1,0 +1,14 @@
+# General CAD operation calls; all sizes are in mm.
+title('Mara CAD - object calls')
+layer('outline', color=7)
+width=120
+height=80
+rect('plate', 0, 0, width, height)
+layer('holes', color=1)
+circle('h1', 10, 10, diameter=6)
+copy('h1', 'h2', dx=width-20)
+copy('h1', 'h3', dy=height-20)
+copy('h1', 'h4', dx=width-20, dy=height-20)
+dim_width('plate')
+dim_height('plate')
+dim_diameter('h1')

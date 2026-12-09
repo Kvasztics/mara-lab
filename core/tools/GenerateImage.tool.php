@@ -45,7 +45,8 @@ public function definition(): array
       'function' => [
         'name' => $this->name(),
         'description' =>
-            'Generate a new image using the image generation backend. '
+            'Generate an artistic image using the image generation backend. '
+            . 'For precise measured CAD drawings or DXF plans use create_cad when available instead. '
             . 'If the user asks you to create, generate, draw, make, or produce an image, '
             . 'you MUST call this tool. '
             . 'The prompt passed to this tool MUST ALWAYS be written in English, '

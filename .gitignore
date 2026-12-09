@@ -61,3 +61,10 @@ node_modules/
 
 # Local backup files
 /var/backups/
+
+# Private generated CAD drawings
+/var/cad/
+
+# Python bytecode from the CAD core and its tests
+__pycache__/
+*.py[cod]

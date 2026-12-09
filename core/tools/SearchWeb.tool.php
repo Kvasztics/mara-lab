@@ -43,7 +43,7 @@ public function definition(): array
       'function' => [
         'name' => $this->name(),
         'description' =>
-            'Search the web and return search result titles, URLs and snippets. '
+            'Search the web and return private candidate titles, URLs and snippets. '
             . 'Use a short and precise search query that preserves the user\'s exact intent, '
             . 'names, locations and important keywords. '
             . 'Do not paraphrase names or transform words into different meanings. '
@@ -52,7 +52,9 @@ public function definition(): array
             . 'When presenting search results to the user, ALWAYS include the exact URL '
             . 'returned by this tool for every result you mention. '
             . 'Never describe or recommend a search result without linking it. '
-            . 'Never invent, reconstruct, shorten or modify a URL.',
+            . 'Never invent, reconstruct, shorten or modify a URL. '
+            . 'To display selected result cards, call show_results with their result_ids. '
+            . 'Respect any requested result count; otherwise select useful results. ',
         'parameters' => [
           'type' => 'object',
           'properties' => [

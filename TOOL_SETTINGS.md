@@ -6,6 +6,6 @@ core/tools/tools.json defines typed defaults, editor controls, bounds and transl
 
 search_web, visit_webpage and generate_image now read the unified JSON and model overrides. Backend choice and backend URLs remain in existing application settings. Generation paths remain server-controlled. The old three *.config.php files are retained for rollback but no longer read; transfer local custom values to tools.json before deployment if they differ from the distributed defaults.
 
-search_file defaults are defined now (autoplay and loop); its executable tool, result templates and chat media links follow in the next patch. It is deliberately not offered in the tool selector yet.
+search_file is available with configurable autoplay, loop and default result limit. search_file, search_images and search_web now return private candidates. show_results displays selected result IDs and is automatically offered whenever any search tool is enabled. See SEARCH_RESULTS.md.
 
 Both image backend sections are shown in the editor. Only the backend selected in application settings runs. An optional input array renders a select; switch renders a boolean checkbox. Defaults and overrides use JSON types.

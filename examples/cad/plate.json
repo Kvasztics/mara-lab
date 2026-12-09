@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "units": "mm",
+  "title": "Mara CAD - próbalemez 120 x 80 mm",
+  "layers": [
+    {
+      "name": "OUTLINE",
+      "color": 7
+    },
+    {
+      "name": "HOLES",
+      "color": 1
+    },
+    {
+      "name": "GUIDES",
+      "color": 8
+    },
+    {
+      "name": "ANNOTATIONS",
+      "color": 4
+    }
+  ],
+  "entities": [
+    {
+      "id": "plate",
+      "type": "rectangle",
+      "layer": "OUTLINE",
+      "x": 0,
+      "y": 0,
+      "width": 120,
+      "height": 80
+    },
+    {
+      "id": "hole_bottom_left",
+      "type": "circle",
+      "layer": "HOLES",
+      "cx": 10,
+      "cy": 10,
+      "radius": 3
+    },
+    {
+      "id": "hole_bottom_right",
+      "type": "circle",
+      "layer": "HOLES",
+      "cx": 110,
+      "cy": 10,
+      "radius": 3
+    },
+    {
+      "id": "hole_top_left",
+      "type": "circle",
+      "layer": "HOLES",
+      "cx": 10,
+      "cy": 70,
+      "radius": 3
+    },
+    {
+      "id": "hole_top_right",
+      "type": "circle",
+      "layer": "HOLES",
+      "cx": 110,
+      "cy": 70,
+      "radius": 3
+    },
+    {
+      "id": "center_horizontal",
+      "type": "line",
+      "layer": "GUIDES",
+      "start": [
+        -4,
+        40
+      ],
+      "end": [
+        124,
+        40
+      ]
+    },
+    {
+      "id": "center_vertical",
+      "type": "line",
+      "layer": "GUIDES",
+      "start": [
+        60,
+        -4
+      ],
+      "end": [
+        60,
+        84
+      ]
+    },
+    {
+      "id": "dim_width",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        0,
+        -14
+      ],
+      "end": [
+        120,
+        -14
+      ]
+    },
+    {
+      "id": "dim_ext_left",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        0,
+        -3
+      ],
+      "end": [
+        0,
+        -18
+      ]
+    },
+    {
+      "id": "dim_ext_right",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        120,
+        -3
+      ],
+      "end": [
+        120,
+        -18
+      ]
+    },
+    {
+      "id": "dim_height",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -14,
+        0
+      ],
+      "end": [
+        -14,
+        80
+      ]
+    },
+    {
+      "id": "dim_ext_bottom",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -18,
+        0
+      ],
+      "end": [
+        -3,
+        0
+      ]
+    },
+    {
+      "id": "dim_ext_top",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -18,
+        80
+      ],
+      "end": [
+        -3,
+        80
+      ]
+    },
+    {
+      "id": "dim_tick_w0",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -2,
+        -16
+      ],
+      "end": [
+        2,
+        -12
+      ]
+    },
+    {
+      "id": "dim_tick_w1",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        118,
+        -16
+      ],
+      "end": [
+        122,
+        -12
+      ]
+    },
+    {
+      "id": "dim_tick_h0",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -16,
+        -2
+      ],
+      "end": [
+        -12,
+        2
+      ]
+    },
+    {
+      "id": "dim_tick_h1",
+      "type": "line",
+      "layer": "ANNOTATIONS",
+      "start": [
+        -16,
+        78
+      ],
+      "end": [
+        -12,
+        82
+      ]
+    },
+    {
+      "id": "title",
+      "type": "text",
+      "layer": "ANNOTATIONS",
+      "x": 0,
+      "y": 94,
+      "text": "Mara CAD - próbalemez",
+      "height": 4
+    },
+    {
+      "id": "width_label",
+      "type": "text",
+      "layer": "ANNOTATIONS",
+      "x": 48,
+      "y": -12,
+      "text": "120 mm",
+      "height": 3
+    },
+    {
+      "id": "height_label",
+      "type": "text",
+      "layer": "ANNOTATIONS",
+      "x": -16,
+      "y": 30,
+      "text": "80 mm",
+      "height": 3,
+      "rotation": 90
+    },
+    {
+      "id": "hole_label",
+      "type": "text",
+      "layer": "ANNOTATIONS",
+      "x": 0,
+      "y": -25,
+      "text": "4 x DIA 6 mm; középpontok a szélektől 10 mm",
+      "height": 2.5
+    }
+  ]
+}

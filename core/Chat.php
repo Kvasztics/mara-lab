@@ -566,6 +566,19 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           unset($historyMessage);
         }
 
+      // Rehydrate the latest real CAD source for follow-up work; do not trust prose as execution state.
+      if (!empty($model['parameters']['capabilities']['tools']) &&
+          array_intersect(['create_cad','cad_program'],$model['parameters']['builtin_tools'] ?? [])) {
+          $cadPrompt=CadDrawing::prompt($history);
+          foreach ($messages as &$historyMessage) {
+              if (($historyMessage['role'] ?? '')==='system') {
+                  $historyMessage['content'].="\n\n".$cadPrompt;
+                  break;
+              }
+          }
+          unset($historyMessage);
+      }
+
       /*
        * Rolling context window.
        */
@@ -644,6 +657,9 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         $maxRounds        = 6;
         $finalResponse    = false;
         $rating           = null;
+        $cadDrawings = [];
+        $searchCandidates = [];
+        $shownResults = [];
         $libraryResults   = [];
         $generatedImage   = null;
         $generatedPrompt  = null;
@@ -716,11 +732,14 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 );                
 
                 if (!in_array($name, $allowedToolNames, true) ||
-                    ($name === 'update_emotional_state' && $emotionUpdated)) {
+                    ($name === 'update_emotional_state' && $emotionUpdated) ||
+                    (in_array($name,['create_cad','cad_program'],true) && count($cadDrawings)>=6)) {
                     $toolResult = ['success' => false, 'tool' => $name, 'result' => null,
-                        'error' => $emotionUpdated && $name === 'update_emotional_state'
-                            ? 'Emotional state already updated for this response. Continue your normal reply.'
-                            : 'This tool is not enabled for this response.'];
+                        'error' => in_array($name,['create_cad','cad_program'],true) && count($cadDrawings)>=6
+                            ? 'At most six CAD drawings can be created in one response.'
+                            : ($emotionUpdated && $name === 'update_emotional_state'
+                                ? 'Emotional state already updated for this response. Continue your normal reply.'
+                                : 'This tool is not enabled for this response.')];
                     $this->TOOLS->log('REJECTED', $name, ['args' => $args, 'chat_id' => $chatId, 'model_id' => $modelId, 'error' => $toolResult['error']]);
                 } else {
                     $toolResult = $this->TOOLS->run(
@@ -729,6 +748,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                         [
                           'chat_id'  => $chatId,
                           'model_id' => $modelId,
+                          'search_results' => $searchCandidates,
                           'emotional_ball_enabled' => $emotionalBallEnabled
                         ]
                     );
@@ -745,11 +765,23 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 * Keep rate_user result for persistence/UI.
                 * The image belongs to the UI, not to the model.
                 */
-                if ($name === 'search_file' && !empty($toolResult['success'])) {
-                    foreach (($toolResult['result']['files'] ?? []) as $file) {
-                        $libraryResults[$file['id']] = ['id'=>$file['id'], 'playback'=>$toolResult['result']['playback'] ?? []];
+                if (in_array($name,['search_file','search_images','search_web'],true) && !empty($toolResult['success']) && is_array($toolResult['result'])) {
+                    $toolResult['result']=SearchResults::register($name,$toolResult['result'],$searchCandidates);
+                }
+                if ($name==='show_results' && !empty($toolResult['success'])) {
+                    $selected=$toolResult['result']['selected'] ?? [];
+                    $combined=$shownResults;
+                    foreach ($selected as $result) $combined[$result['result_id']]=$result;
+                    if (count($combined)>SearchResults::MAX_SHOWN) {
+                        $toolResult=['success'=>false,'tool'=>$name,'result'=>null,'error'=>'At most 20 results can be displayed in one response.'];
+                    } else {
+                        $shownResults=$combined;
+                        $toolResult['result']=['displayed_ids'=>array_column($selected,'result_id'),
+                            'message'=>'Selected cards are displayed. Do not duplicate images in Markdown.'];
                     }
-                    $libraryResults = array_slice($libraryResults, 0, 10, true);
+                }
+                if (in_array($name,['create_cad','cad_program'],true) && !empty($toolResult['success']) && is_array($toolResult['result'])) {
+                    $cadDrawings[]=['id'=>$toolResult['result']['id']];
                 }
                 $toolMessageResult = $toolResult;
                 if (
@@ -871,6 +903,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           'meta'  => $response->meta,
           'memory' => $memoryDiagnostics,
           'library_results' => array_values($libraryResults),
+          'shown_results' => array_values($shownResults),
+          'cad_drawings' => $cadDrawings,
         ];
 
         /*
@@ -934,6 +968,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
               'id'         => $messageId,
               'image'      => $generatedImage,
               'library_results' => array_values($libraryResults),
+              'shown_results' => array_values($shownResults),
+              'cad_drawings' => $cadDrawings,
               'voice_text' => VoiceText::clean($content),
               'memory_diagnostics' => $memoryDiagnostics
             ]
@@ -1065,6 +1101,8 @@ public function change(int $chatId): ?string
                   'id'         => $id,
                   'image'      => $image,
                   'library_results' => json_decode((string)($row['metrics'] ?? ''), true)['library_results'] ?? [],
+                  'shown_results' => json_decode((string)($row['metrics'] ?? ''), true)['shown_results'] ?? [],
+                  'cad_drawings' => json_decode((string)($row['metrics'] ?? ''), true)['cad_drawings'] ?? [],
                   'voice_text' => VoiceText::clean($message),
                   'memory_diagnostics' => json_decode((string)($row['metrics'] ?? ''), true)['memory'] ?? null
                 ]
