@@ -306,6 +306,27 @@
           "max": 30
         }
       ]
+    },
+    {
+      "name": "openplantdb_lookup",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_PLANT_LIMIT",
+          "type": "integer",
+          "min": 1,
+          "max": 10
+        },
+        {
+          "name": "metric",
+          "value": true,
+          "input": "switch",
+          "langvalue": "TOOL_PARAM_PLANT_METRIC",
+          "type": "boolean"
+        }
+      ]
     }
   ]
 }
