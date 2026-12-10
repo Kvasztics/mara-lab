@@ -43,7 +43,7 @@ public function definition(): array
       'function' => [
         'name' => $this->name(),
         'description' =>
-            'Search the web and return private candidate titles, URLs and snippets. '
+            'For follow-up requests about previous results, use show_results with the saved search_id and index or next_unshown instead of searching again. Search the web and return private candidate titles, URLs and snippets. '
             . 'Use a short and precise search query that preserves the user\'s exact intent, '
             . 'names, locations and important keywords. '
             . 'Do not paraphrase names or transform words into different meanings. '

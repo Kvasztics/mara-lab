@@ -566,6 +566,22 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           unset($historyMessage);
         }
 
+      // Restore server-owned candidates independently of the trimmed model transcript.
+      $searchState=SearchHistory::restore($history,$chatId,User::id());
+      $searchStateChanged=false;
+      if (!empty($model['parameters']['capabilities']['tools'])) {
+          $searchPrompt=SearchHistory::prompt($searchState,$model['parameters']['builtin_tools'] ?? []);
+          if ($searchPrompt!=='') {
+              foreach ($messages as &$historyMessage) {
+                  if (($historyMessage['role'] ?? '')==='system') {
+                      $historyMessage['content'].="\n\n".$searchPrompt;
+                      break;
+                  }
+              }
+              unset($historyMessage);
+          }
+      }
+
       // Rehydrate the latest real CAD source for follow-up work; do not trust prose as execution state.
       if (!empty($model['parameters']['capabilities']['tools']) &&
           array_intersect(['create_cad','cad_program'],$model['parameters']['builtin_tools'] ?? [])) {
@@ -658,7 +674,6 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         $finalResponse    = false;
         $rating           = null;
         $cadDrawings = [];
-        $searchCandidates = [];
         $shownResults = [];
         $libraryResults   = [];
         $generatedImage   = null;
@@ -748,7 +763,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                         [
                           'chat_id'  => $chatId,
                           'model_id' => $modelId,
-                          'search_results' => $searchCandidates,
+                          'search_state' => $name==='show_results' ? $searchState : null,
+                          'allowed_search_tools' => $allowedToolNames,
                           'emotional_ball_enabled' => $emotionalBallEnabled
                         ]
                     );
@@ -766,7 +782,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 * The image belongs to the UI, not to the model.
                 */
                 if (in_array($name,['search_file','search_images','search_web'],true) && !empty($toolResult['success']) && is_array($toolResult['result'])) {
-                    $toolResult['result']=SearchResults::register($name,$toolResult['result'],$searchCandidates);
+                    $toolResult['result']=SearchHistory::register($name,$toolResult['result'],$args,$searchState);
+                    $searchStateChanged=true;
                 }
                 if ($name==='show_results' && !empty($toolResult['success'])) {
                     $selected=$toolResult['result']['selected'] ?? [];
@@ -776,8 +793,14 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                         $toolResult=['success'=>false,'tool'=>$name,'result'=>null,'error'=>'At most 20 results can be displayed in one response.'];
                     } else {
                         $shownResults=$combined;
+                        SearchHistory::markShown($searchState,$selected);
+                        if ($selected) $searchStateChanged=true;
                         $toolResult['result']=['displayed_ids'=>array_column($selected,'result_id'),
-                            'message'=>'Selected cards are displayed. Do not duplicate images in Markdown.'];
+                            'results'=>array_map(static function ($r) { unset($r['playback']); return $r; },$selected),
+                            'search_id'=>$toolResult['result']['search_id'] ?? null,
+                            'exhausted'=>$toolResult['result']['exhausted'] ?? false,
+                            'message'=>$selected ? 'Selected cards are displayed and marked as shown in this conversation. Do not duplicate images in Markdown.'
+                                : 'No cards displayed: this retained search has no unseen results. Do not restart at its first result.'];
                     }
                 }
                 if (in_array($name,['create_cad','cad_program'],true) && !empty($toolResult['success']) && is_array($toolResult['result'])) {
@@ -906,6 +929,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           'shown_results' => array_values($shownResults),
           'cad_drawings' => $cadDrawings,
         ];
+        if ($searchStateChanged) $metrics['search_state']=$searchState;
 
         /*
          * Persist context state.

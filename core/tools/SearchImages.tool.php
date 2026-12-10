@@ -22,7 +22,7 @@ final class SearchImages implements ToolInterface
             'function' => [
                 'name' => $this->name(),
                 'description' =>
-                    'Search the internet for existing images as private candidates. '
+                    'For follow-up requests about previous results, use show_results with the saved search_id and index or next_unshown instead of searching again. Search the internet for existing images as private candidates. '
                     . 'Returns image URLs and the webpages where they were found. '
                     . 'Use this tool when the user asks to find or show existing images from the internet. '
                     . 'Preserve exact names, locations and important keywords. '

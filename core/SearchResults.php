@@ -1,11 +1,14 @@
 <?php
 declare(strict_types=1);
 namespace mara\core;
-/** Request-local candidate registry. Only server-returned records can be displayed. */
+/** Validated candidate registry shared by current and retained searches. Only server-returned records can be displayed. */
 final class SearchResults {
     public const MAX_SHOWN = 20;
+    private static function text(string $value,int $limit): string {
+        return preg_match('/^.{0,'.$limit.'}/us',$value,$m)===1 ? $m[0] : '';
+    }
     public static function url(mixed $value): string {
-        return is_string($value) && filter_var($value,FILTER_VALIDATE_URL) !== false &&
+        return is_string($value) && strlen($value)<=4096 && filter_var($value,FILTER_VALIDATE_URL) !== false &&
             in_array(strtolower((string)parse_url($value,PHP_URL_SCHEME)),['http','https'],true) &&
             parse_url($value,PHP_URL_USER)===null && parse_url($value,PHP_URL_PASS)===null ? $value : '';
     }
@@ -28,7 +31,9 @@ final class SearchResults {
                 $record=['type'=>'web','title'=>(string)($item['title'] ?? ''),
                     'description'=>(string)($item['content'] ?? ''),'url'=>$url];
             } else { continue; }
-            // Stable within this response, including repeated searches; IDs contain no user paths.
+            $record['title']=self::text($record['title'],200);
+            $record['description']=self::text($record['description'],600);
+            // Stable across retained searches; IDs contain no user paths.
             $identity=$record['file_id'] ?? $record['url'];
             $id='result_'.substr(hash('sha256',$tool.'|'.$identity),0,24);
             if (!isset($pool[$id]) && count($pool)>=120) continue;
@@ -41,7 +46,7 @@ final class SearchResults {
         if (!array_is_list($ids) || count($ids)<1 || count($ids)>self::MAX_SHOWN) throw new \InvalidArgumentException('Select between 1 and 20 result_ids');
         $selected=[];
         foreach ($ids as $id) {
-            if (!is_string($id) || !isset($pool[$id])) throw new \InvalidArgumentException('Unknown result_id. Search again before displaying it.');
+            if (!is_string($id) || !isset($pool[$id])) throw new \InvalidArgumentException('Unknown or unavailable result_id in the retained conversation lists. Use a saved search_id and index, or search again if it expired.');
             $selected[$id]=$pool[$id];
         }
         return array_values($selected);
