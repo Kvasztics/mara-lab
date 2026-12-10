@@ -274,6 +274,38 @@
     {
       "name": "cad_program",
       "parameters": []
+    },
+    {
+      "name": "agrifood_query",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": 50,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_AGRIFOOD_LIMIT",
+          "type": "integer",
+          "min": 1,
+          "max": 200
+        },
+        {
+          "name": "timeout",
+          "value": 30,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 120
+        },
+        {
+          "name": "connect_timeout",
+          "value": 10,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_CONNECT_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 30
+        }
+      ]
     }
   ]
 }

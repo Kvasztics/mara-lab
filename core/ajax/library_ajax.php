@@ -23,6 +23,10 @@ final class library_ajax
         session_write_close();
         try {
             $fields = [];
+            if ($action === 'list' && array_key_exists('tag',$_POST)) {
+                if (!is_string($_POST['tag']) || strlen($_POST['tag'])>256 || !preg_match('//u',$_POST['tag'])) throw new \RuntimeException('library_tags_limit');
+                $fields['tag']=$_POST['tag'];
+            }
             if ($action === 'upload') {
                 $file = $_FILES['file'] ?? null;
                 if (!is_array($file) || ($file['error'] ?? null) !== UPLOAD_ERR_OK ||
@@ -53,6 +57,12 @@ final class library_ajax
                     }
                     $fields['description'] = $text;
                     $fields['version'] = $version;
+                    if (array_key_exists('tags',$_POST)) {
+                        $tags=$_POST['tags'];$tagsVersion=$_POST['tags_version'] ?? null;
+                        if (!is_string($tags) || strlen($tags)>8000 || !preg_match('//u',$tags) ||
+                            !is_string($tagsVersion) || !preg_match('/^[a-f0-9]{64}$/D',$tagsVersion)) throw new \RuntimeException('library_tags_limit');
+                        $fields['tags']=$tags;$fields['tags_version']=$tagsVersion;
+                    }
                 }
             }
             echo json_encode(Memgine::library($action, $user, $fields), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

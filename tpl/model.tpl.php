@@ -1248,6 +1248,7 @@
                     <option value="create_cad">create_cad</option>
                     <option value="show_results">show_results</option>
                     <option value="search_file">search_file</option>
+                    <option value="agrifood_query">agrifood_query</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>
                     <option value="search_images">search_images</option>

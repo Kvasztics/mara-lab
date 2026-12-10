@@ -1,0 +1,3309 @@
+{
+  "source": "https://api.tech.ec.europa.eu/agrifood/v3/api-docs",
+  "version": "4.0.3-RELEASE",
+  "retrieved_on": "2026-12-10",
+  "endpoints": {
+    "/api/wine/prices": {
+      "sector": "Wine",
+      "summary": "Wine prices",
+      "description": "Example of a request: [/api/wine/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020](../api/wine/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "descriptions": {
+          "type": "array",
+          "description": "The optional wine descriptions(s)to search for wine prices. Use ***/api/wine/descriptions*** to get the complete list of wine descriptions.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for wine prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for wine prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a marketing year to search for wine prices. The first week of August is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for wine prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for wine prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "description"
+      ],
+      "dataset": true
+    },
+    "/api/taxud/weeklyData/import": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud import weekly data",
+      "description": "Example of a request: [/api/taxud/weeklyData/import?importCategories=Import%20-%20preferential&memberStateCodes=PT&partnerCodes=BW&products=Frozen%20beef%20meat§ors=Beef&taric10ProductCodes=0202309090&cn8ProductCodes=02023090](../api/taxud/weeklyData/import?importCategories=Import%20-%20preferential&memberStateCodes=PT&partnerCodes=BW&products=Frozen%20beef%20meat§ors=Beef&taric10ProductCodes=0202309090&cn8ProductCodes=02023090) IMPORTANT: Please note that at lease one sector or one product must be present in query parameters.",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "partnerCodes": {
+          "type": "array",
+          "description": "The optional partner country code(s).",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sectors": {
+          "type": "array",
+          "description": "The optional sector(s) to search for data. Use ***/api/taxud/weeklyData/sectors*** to get the complete list of sectors.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for data. Use ***/api/taxud/weeklyData/import/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "cn8ProductCodes": {
+          "type": "array",
+          "description": "The optional CN 8 length product code(s) to search for data. Use ***/api/taxud/weeklyData/import/cn8ProductCodes*** to get the complete list of CN 8 product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "taric10ProductCodes": {
+          "type": "array",
+          "description": "The optional TARIC 10 length product code(s) to search for data. Use ***/api/taxud/weeklyData/import/taric10ProductCodes*** to get the complete list of TARIC 10 product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "importCategories": {
+          "type": "array",
+          "description": "The optional import categor(ies) to search for data. Use ***/api/taxud/weeklyData/importCategories*** to get the complete list of import categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) must have the format yyyy or yyyy/yyyy.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for data.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for weekly data. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "sector",
+        "marketingYear",
+        "week",
+        "memberStateCode",
+        "memberStateName",
+        "partnerCode",
+        "partner",
+        "product",
+        "cn8ProductCode",
+        "taric10ProductCode",
+        "procedure",
+        "preference",
+        "euroValue",
+        "unitValue",
+        "kg",
+        "kgEquivalent",
+        "coefficient"
+      ],
+      "dataset": true
+    },
+    "/api/sugar/prices": {
+      "sector": "Sugar",
+      "summary": "Sugar prices",
+      "description": "Example of a request: [/api/sugar/prices?marketingYears=2020/2021&yms=2020/10®ions=EU%20Average](../api/sugar/prices?marketingYears=2020/2021&yms=2020/10®ions=EU%20Average)",
+      "parameters": {
+        "regions": {
+          "type": "array",
+          "description": "The optional sugar regions of the EU. Use ***/api/sugar/regions*** to get the complete list of regions.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "yms": {
+          "type": "array",
+          "description": "The optional marketing year/month of a sugar price must be in format yyyy/mm.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) parameter of a sugar price.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional marketing month(s) parameter of a sugar price.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "contractTypes": {
+          "type": "array",
+          "description": "The optional contract type(s) parameter must be either 'monthly' or 'short'.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "sugarRegion",
+        "price",
+        "unit",
+        "ym",
+        "marketingYear",
+        "marketingYearMonth",
+        "weight",
+        "contractType"
+      ],
+      "dataset": true
+    },
+    "/api/sheepAndGoat/prices": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat meat prices",
+      "description": "Example of a request: [/api/sheepAndGoat/prices?memberStateCodes=AT&productCodes=EU_H&beginDate=29/12/2014&endDate=04/01/2015](../api/sheepAndGoat/prices?memberStateCodes=AT&productCodes=EU_H&beginDate=29/12/2014&endDate=04/01/2015)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "productCodes": {
+          "type": "array",
+          "description": "The optional sheep and goat product code(s) are EU_L and EU_H. Use ***/api/sheepAndGoat/categories*** to get the complete list of product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketCodes": {
+          "type": "array",
+          "description": "The optional sheep and goat market name(s) are EU member state code(s). Use ***/api/sheepAndGoat/markets*** to get the complete list of market codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) to search for sheep and goat.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for sheep and goat.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for sheep and goat. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for sheep and goat prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for sheep and goat prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "category",
+        "marketName",
+        "marketingYear"
+      ],
+      "dataset": true
+    },
+    "/api/rice/prices": {
+      "sector": "Rice",
+      "summary": "Rice prices",
+      "description": "Example of a request: [/api/rice/prices?stages=Broken&types=Japonica&memberStateCodes=BG&varieties=Average&marketingYears=2015/2016&weeks=10](../api/rice/prices?stages=Broken&types=Japonica&memberStateCodes=BG&varieties=Average&marketingYears=2015/2016&weeks=10)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional code(s) of the EU Member States. Use ***/api/rice/memberStates*** to get the complete list of member states.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "description": "The optional stage(s) to search for rice prices. Use ***/api/rice/stages*** to get the complete list of stages.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "types": {
+          "type": "array",
+          "description": "The optional rice type(s) to search for rice prices. Use ***/api/rice/types*** to get the complete list of types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "varieties": {
+          "type": "array",
+          "description": "The optional variety(ies) to search for rice prices. Use ***/api/rice/varieties*** to get the complete list of varieties.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) must have the format yyyy/yyyy.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for rice prices. Week 1 is the week with the first Thursday in September.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for rice prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for rice prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "marketingYear",
+        "stage",
+        "type",
+        "variety"
+      ],
+      "dataset": true
+    },
+    "/api/rawMilk/prices": {
+      "sector": "Milk and dairy",
+      "summary": "Raw milk prices",
+      "description": "Example of a request: [/api/rawMilk/prices?products=raw%20milk&memberStateCodes=BG,NL&years=2017&months=7,8](../api/rawMilk/prices?products=raw%20milk&memberStateCodes=BG,NL&years=2017&months=7,8)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for raw milk prices. Use ***/api/rawMilk/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must have the format yyyy.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) of a year to search for raw milk.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for raw milk prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for raw milk prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "month",
+        "monthName",
+        "price",
+        "unit",
+        "year",
+        "product"
+      ],
+      "dataset": true
+    },
+    "/api/poultry/prices": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry weekly prices",
+      "description": "Example of a request: [/api/poultry/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020](../api/poultry/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional poultry product name(s) must be Broiler, Breast and Legs.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional poultry price type(s) must be 'Selling price' (default if nothing specified), 'Retail buying prices', 'Non-retail buying prices' or 'All'. Use ***/api/poultry/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for poultry.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for poultry.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for poultry. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for poultry prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for poultry prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "productName",
+        "priceType"
+      ],
+      "dataset": true
+    },
+    "/api/pigmeat/prices": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (carcasses and piglets) prices",
+      "description": "Example of a request: [/api/pigmeat/prices?memberStateCodes=PT,SI&pigClasses=S,E&beginDate=22/01/2019&endDate=22/04/2020](../api/pigmeat/prices?memberStateCodes=PT,SI&pigClasses=S,E&beginDate=22/01/2019&endDate=22/04/2020)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "pigClasses": {
+          "type": "array",
+          "description": "The optional class(es) of the pigmeat are S, E, R, SE or/and Piglet and they must be comma-separated.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional year(s) to search for pigmeat.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for pigmeat.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for pigmeat. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for pigmeat prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for pigmeat prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "pigClass"
+      ],
+      "dataset": true
+    },
+    "/api/organic/prices": {
+      "sector": "Organic",
+      "summary": "Organic prices",
+      "description": "Example of a request: [/api/organic/prices?years=2021&months=12&memberStateCodes=FR§ors=Fruit%20and%20Vegetables](../api/organic/prices?years=2021&months=12&memberStateCodes=FR§ors=Fruit%20and%20Vegetables)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for organic price(s).",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) number to search for organic price(s).",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "sectors": {
+          "type": "array",
+          "description": "The optional sector(s) to which the organic price(s) belongs to. Use ***/api/organic/sectors*** to get the complete list of sectors.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "organicProducts": {
+          "type": "array",
+          "description": "The optional organic product name(s) to which the organic price(s) belongs to. Use ***/api/organic/organicProducts*** to get the complete list of organic products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "overallProducts": {
+          "type": "array",
+          "description": "The optional overall product name(s) to which the organic price(s) belongs to. Use ***/api/organic/overallProducts*** to get the complete list of overall products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "monthNumber",
+        "sector",
+        "organicProduct",
+        "overallProduct",
+        "organicStage",
+        "overallStage",
+        "organicPrice",
+        "overallPrice",
+        "differencePercentage",
+        "organicUnit",
+        "overallUnit"
+      ],
+      "dataset": true
+    },
+    "/api/oliveOil/prices": {
+      "sector": "Olive oil",
+      "summary": "Olive oil prices",
+      "description": "Example of a request: [/api/oliveOil/prices?memberStateCodes=PT&beginDate=07/02/2021&endDate=15/02/2021&products=Extra%20virgin%20olive%20oil%20(up%20to%200.8%25)&markets=Alentejo%20Norte](../api/oliveOil/prices?memberStateCodes=PT&beginDate=07/02/2021&endDate=15/02/2021&products=Extra%20virgin%20olive%20oil%20(up%20to%200.8%25)&markets=Alentejo%20Norte)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States. Use ***/api/oliveOil/memberStates*** to get the complete list of member states.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) of an olive oil. Use ***/api/oliveOil/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "markets": {
+          "type": "array",
+          "description": "The optional market(s) to search for an olive oil. Use ***/api/oliveOil/markets*** to get the complete list of markets.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketingYears(s) must be in format yyyy/yyyy to search for olive oil prices.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) to search for olive oil prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/yy/yyyy) interval start to search for olive oil prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/yy/yyyy) interval end to search for olive oil prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "product",
+        "market",
+        "marketingYear"
+      ],
+      "dataset": true
+    },
+    "/api/oilseeds/prices": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds prices",
+      "description": "Example of a request: [/api/oilseeds/prices?memberStateCodes=BG&beginDate=01/08/2021&endDate=09/08/2021&productTypes=standard&products=Crude%20sunflower%20oil&marketStages=DEPPROC](../api/oilseeds/prices?memberStateCodes=BG&beginDate=01/08/2021&endDate=09/08/2021&productTypes=standard&products=Crude%20sunflower%20oil&marketStages=DEPPROC)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketingYears(s) must be in format yyyy/yyyy to search for oilseeds prices.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) to search for oilseed prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) of an oilseed. Use ***/api/oilseeds/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "productTypes": {
+          "type": "array",
+          "description": "The optional product type(s) of an oilseed. Use ***/api/oilseeds/productTypes*** to get the complete list of product types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "markets": {
+          "type": "array",
+          "description": "The optional market(s) to search for an oilseed. Use ***/api/oilseeds/markets*** to get the complete list of markets.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketStages": {
+          "type": "array",
+          "description": "The optional market stage(s) to search for an oilseed. Use ***/api/oilseeds/marketStages*** to get the complete list of market stages.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for oilseed prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for oilseed prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "product",
+        "productType",
+        "marketStage",
+        "market",
+        "marketingYear"
+      ],
+      "dataset": true
+    },
+    "/api/indicators/pmef/values": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators values",
+      "description": "Example of a request: [/api/indicators/pmef/values?memberStateCodes=SK&memberStateCodes=SVK&sources=comext&codes=C.31_2b&years=2024¶meters=Arable%20crops%20and%20plant-based%20products](../api/indicators/pmef/values?memberStateCodes=SK&memberStateCodes=SVK&sources=comext&codes=C.31_2b&years=2024¶meters=Arable%20crops%20and%20plant-based%20products)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional ISO2 codes of the EU Member States to search for PMEF indicator values.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "memberStateIso3Codes": {
+          "type": "array",
+          "description": "The optional ISO3 codes of the EU Member States to search for PMEF indicator values.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must be in format yyyy to search for PMEF indicator values.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "types": {
+          "type": "array",
+          "description": "The optional type(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/types*** to get the complete list of types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) to search for PMEF indicator values. Use ***/api/indicators/pmef/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "subindicators": {
+          "type": "array",
+          "description": "The optional name(s) of the subindicator(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/subindicators*** to get the complete list of subindicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "description": "The optional parameter(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/parameters*** to get the complete list of parameters.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "units": {
+          "type": "array",
+          "description": "The optional unit(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/units*** to get the complete list of units.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "codes": {
+          "type": "array",
+          "description": "The optional code(s) to search for PMEF indicator values. Use ***/api/indicators/pmef/codes*** to get the complete list of codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "description": "The optional source(s) system to search for PMEF indicator values. Use ***/api/indicators/pmef/dataSources*** to get the complete list of sources.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "planned": {
+          "type": "array",
+          "description": "The optional Planned, Realised or Non-applicable value search for PMEF indicator values. Use ***/api/indicators/pmef/planned*** to get the complete list of planned values.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "indicator",
+        "subindicator",
+        "parameter",
+        "planned",
+        "unitOfMeasurement",
+        "code",
+        "dataSource",
+        "memberStateCode",
+        "memberStateIso3Code",
+        "memberStateName",
+        "year",
+        "value",
+        "flag"
+      ],
+      "dataset": true
+    },
+    "/api/fruitAndVegetable/pricesSupplyChain": {
+      "sector": "Fruit and vegetables",
+      "summary": "Fruit and vegetables supply chain prices",
+      "description": "Example of a request: [/api/fruitAndVegetable/pricesSupplyChain?years=2021,2022&memberStateCodes=AT&beginDate=01/01/2022&endDate=06/02/2022&products=oranges](../api/fruitAndVegetable/pricesSupplyChain?years=2021,2022&memberStateCodes=AT&beginDate=01/01/2022&endDate=06/02/2022&products=oranges)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for fruit and vegetable supply chain prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for fruit and vegetable supply chain prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for fruit and vegetable supply chain prices.",
+          "required": false
+        },
+        "productStages": {
+          "type": "array",
+          "description": "The optional product stage(s) to search for fruit and vegetable supply chain prices. Use ***/api/fruitAndVegetable/pricesSupplyChain/productStages*** to get the complete list of product stages.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for fruit and vegetable supply chain prices. Use ***/api/fruitAndVegetable/pricesSupplyChain/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "varieties": {
+          "type": "array",
+          "description": "The optional variety(ies) to search for fruit and vegetable supply chain prices. Use ***/api/fruitAndVegetable/pricesSupplyChain/varieties*** to get the complete list of varieties.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "periodType",
+        "period",
+        "year",
+        "variety",
+        "productStage",
+        "market",
+        "isCalculated",
+        "isRegulated"
+      ],
+      "dataset": true
+    },
+    "/api/fertiliser/prices": {
+      "sector": "Fertiliser",
+      "summary": "Fertiliser prices",
+      "description": "Example of a request: [/api/fertiliser/prices?years=2022&months=2,3&products=K%20(Potash)](../api/fertiliser/prices?years=2022&months=2,3&products=K%20(Potash))",
+      "parameters": {
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for fertiliser prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "quarters": {
+          "type": "array",
+          "description": "The optional quarter(s) to search for fertiliser prices.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for fertiliser prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for fertiliser prices. Use ***/api/fertiliser/prices/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "year",
+        "quarter",
+        "month",
+        "memberStateName",
+        "product",
+        "price",
+        "unit"
+      ],
+      "dataset": true
+    },
+    "/api/cmefIndicators/values": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators values",
+      "description": "Example of a request: [/api/cmefIndicators/values?memberStateCodes=PT&sources=eurostat&codes=CTX_SOC_01_2b&years=2018](../api/cmefIndicators/values?memberStateCodes=PT&sources=eurostat&codes=CTX_SOC_01_2b&years=2018)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States to search for CMEF indicator values.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must be in format yyyy to search for CMEF indicator values.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "types": {
+          "type": "array",
+          "description": "The optional type(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/types*** to get the complete list of types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) to search for CMEF indicator values. Use ***/api/cmefIndicators/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "subindicators": {
+          "type": "array",
+          "description": "The optional name(s) of the subindicator(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/subindicators*** to get the complete list of subindicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "parameters": {
+          "type": "array",
+          "description": "The optional parameter(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/parameters*** to get the complete list of parameters.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "units": {
+          "type": "array",
+          "description": "The optional unit(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/units*** to get the complete list of units.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "codes": {
+          "type": "array",
+          "description": "The optional code(s) to search for CMEF indicator values. Use ***/api/cmefIndicators/codes*** to get the complete list of codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "description": "The optional source(s) system to search for CMEF indicator values. Use ***/api/cmefIndicators/sources*** to get the complete list of sources.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "indicator",
+        "subindicator",
+        "parameter",
+        "unit",
+        "code",
+        "source",
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "value",
+        "flag"
+      ],
+      "dataset": true
+    },
+    "/api/cereal/prices": {
+      "sector": "Cereals",
+      "summary": "Cereal prices",
+      "description": "Example of a request: [/api/cereal/prices?memberStateCodes=PT&productCodes=BLT,ORGFOUR&stageCodes=DEPPORT&marketCodes=LIS&beginDate=01/02/2016&endDate=05/02/2017](../api/cereal/prices?memberStateCodes=PT&productCodes=BLT,ORGFOUR&stageCodes=DEPPORT&marketCodes=LIS&beginDate=01/02/2016&endDate=05/02/2017)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) must be in format yyyy/yyyy to search for cereal prices.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for cereal.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a marketing year to search for cereal. The first week of July is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "referencePeriod": {
+          "type": "string",
+          "description": "The optional reference period is the committee date of a cereal price, which is the next Thursday after the end of the reported week.",
+          "required": false
+        },
+        "productCodes": {
+          "type": "array",
+          "description": "The optional product code(s) to search for cereal prices. Use ***/api/cereal/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "stageCodes": {
+          "type": "array",
+          "description": "The optional stage code(s) to search for cereal prices. Use ***/api/cereal/stages*** to get the complete list of stages.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketCodes": {
+          "type": "array",
+          "description": "The optional market code(es) to search for cereal prices. Use ***/api/cereal/markets*** to get the complete list of markets.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for cereal prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for cereal prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "productName",
+        "marketName",
+        "stageName",
+        "referencePeriod"
+      ],
+      "dataset": true
+    },
+    "/api/beef/prices": {
+      "sector": "Beef",
+      "summary": "Beef (carcasses) prices",
+      "description": "Example of a request: [/api/beef/prices?memberStateCodes=PT&years=2019,2020&weeks=5,6,7,8&beginDate=22/01/2020&endDate=02/02/2020&categories=heifers,cows](../api/beef/prices?memberStateCodes=PT&years=2019,2020&weeks=5,6,7,8&beginDate=22/01/2020&endDate=02/02/2020&categories=heifers,cows)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional beef categories. Use ***/api/beef/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "productCodes": {
+          "type": "array",
+          "description": "The optional product codes. Use ***/api/beef/productCodes*** to get the complete list of product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for beef.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for beef.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for beef. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for beef prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for beef prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "category",
+        "productCode"
+      ],
+      "dataset": true
+    },
+    "/api/wine/descriptions": {
+      "sector": "Wine",
+      "summary": "Wine descriptions",
+      "description": "Example of a request: [/api/wine/descriptions](../api/wine/descriptions)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "description"
+      ],
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/import/products": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud import products",
+      "description": "Example of a request: [/api/taxud/weeklyData/import/products](../api/taxud/weeklyData/import/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sugar/regions": {
+      "sector": "Sugar",
+      "summary": "Sugar prices regions",
+      "description": "Example of a request: [/api/sugar/regions](../api/sugar/regions)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sheepAndGoat/categories": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat meat categories",
+      "description": "Example of a request: [/api/sheepAndGoat/categories](../api/sheepAndGoat/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "productCode",
+        "category"
+      ],
+      "dataset": false
+    },
+    "/api/rice/memberStates": {
+      "sector": "Rice",
+      "summary": "Rice member states",
+      "description": "Example of a request: [/api/rice/memberStates](../api/rice/memberStates)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "name",
+        "code"
+      ],
+      "dataset": false
+    },
+    "/api/rawMilk/products": {
+      "sector": "Milk and dairy",
+      "summary": "Raw milk products",
+      "description": "Example of a request: [/api/rawMilk/products](../api/rawMilk/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/priceTypes": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry weekly price types",
+      "description": "Example of a request: [/api/poultry/priceTypes](../api/poultry/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/pigmeat/cuts/prices": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) weekly prices",
+      "description": "Example of a request: [/api/pigmeat/cuts/prices?memberStateCodes=DK,LT&categories=Ham,Minced%20Meat&priceTypes=Selling%20price&beginDate=24/01/2022&endDate=30/01/2022](../api/pigmeat/cuts/prices?memberStateCodes=DK,LT&categories=Ham,Minced%20Meat&priceTypes=Selling%20price&beginDate=24/01/2022&endDate=30/01/2022)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) of the pigmeat cuts prices. Use ***/api/pigmeat/cuts/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional price type(s) of the pigmeat cuts prices. Use ***/api/pigmeat/cuts/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional year(s) to search for pigmeat cuts.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for pigmeat cuts.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for pigmeat cuts. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for pigmeat cuts prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for pigmeat cuts prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "category",
+        "priceType"
+      ],
+      "dataset": true
+    },
+    "/api/organic/sectors": {
+      "sector": "Organic",
+      "summary": "Organic sectors",
+      "description": "Example of a request: [/api/organic/sectors](../api/organic/sectors)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oliveOil/memberStates": {
+      "sector": "Olive oil",
+      "summary": "Olive oil member states",
+      "description": "Example of a request: [/api/oliveOil/memberStates](../api/oliveOil/memberStates)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/products": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds products",
+      "description": "Example of a request: [/api/oilseeds/products](../api/oilseeds/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/types": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators types",
+      "description": "Example of a request: [/api/indicators/pmef/types](../api/indicators/pmef/types)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/fruitAndVegetable/pricesSupplyChain/productStages": {
+      "sector": "Fruit and vegetables",
+      "summary": "Fruit and vegetable supply chain prices product stages",
+      "description": "Example of a request: [/api/fruitAndVegetable/pricesSupplyChain/productStages](../api/fruitAndVegetable/pricesSupplyChain/productStages)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/fertiliser/prices/products": {
+      "sector": "Fertiliser",
+      "summary": "Fertiliser products",
+      "description": "Example of a request: [/api/fertiliser/prices/products](../api/fertiliser/prices/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/types": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators types",
+      "description": "Example of a request: [/api/cmefIndicators/types](../api/cmefIndicators/types)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cereal/products": {
+      "sector": "Cereals",
+      "summary": "Cereal products",
+      "description": "Example of a request: [/api/cereal/products](../api/cereal/products)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "productName",
+        "productCode"
+      ],
+      "dataset": false
+    },
+    "/api/beef/categories": {
+      "sector": "Beef",
+      "summary": "Beef (carcasses) categories",
+      "description": "Example of a request: [/api/beef/categories](../api/beef/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/import/cn8ProductCodes": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud import CN 8 product codes",
+      "description": "Example of a request: [/api/taxud/weeklyData/import/cn8ProductCodes](../api/taxud/weeklyData/import/cn8ProductCodes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sugar/production": {
+      "sector": "Sugar",
+      "summary": "Sugar production",
+      "description": "Example of a request: [/api/sugar/production?marketingYears=2020/21®ions=Region%201](../api/sugar/production?marketingYears=2020/21®ions=Region%201)",
+      "parameters": {
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) to search for sugar production volumes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "regions": {
+          "type": "array",
+          "description": "The optional sugar region(s). Use ***/api/sugar/production/regions*** to get the complete list of regions.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "marketingYear",
+        "region",
+        "grossProduction",
+        "grossProductionUnit",
+        "area",
+        "areaUnit",
+        "yield",
+        "yieldUnit",
+        "isEstimated"
+      ],
+      "dataset": true
+    },
+    "/api/sheepAndGoat/markets": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat meat markets",
+      "description": "Example of a request: [/api/sheepAndGoat/markets](../api/sheepAndGoat/markets)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "marketCode"
+      ],
+      "dataset": false
+    },
+    "/api/rice/stages": {
+      "sector": "Rice",
+      "summary": "Rice stages",
+      "description": "Example of a request: [/api/rice/stages](../api/rice/stages)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/prices/month": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry monthly prices",
+      "description": "Example of a request: [/api/poultry/prices/month?memberStateCodes=PT,ES&beginDate=01/01/2019&endDate=30/04/2020](../api/poultry/prices/month?memberStateCodes=PT,ES&beginDate=01/01/2019&endDate=30/04/2020)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional poultry product name(s) must be Broiler and Breast.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional poultry price type(s) to search for poultry monthly prices. Use ***/api/poultry/prices/month/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for poultry monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for poultry monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for poultry monthly prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for poultry monthly prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "marketingYear",
+        "monthNumber",
+        "month",
+        "productName",
+        "priceType"
+      ],
+      "dataset": true
+    },
+    "/api/pigmeat/cuts/categories": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) weekly categories",
+      "description": "Example of a request: [/api/pigmeat/cuts/categories](../api/pigmeat/cuts/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/organic/organicProducts": {
+      "sector": "Organic",
+      "summary": "Organic products",
+      "description": "Example of a request: [/api/organic/organicProducts](../api/organic/organicProducts)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oliveOil/products": {
+      "sector": "Olive oil",
+      "summary": "Olive oil products",
+      "description": "Example of a request: [/api/oliveOil/products](../api/oliveOil/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/productTypes": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds product types",
+      "description": "Example of a request: [/api/oilseeds/productTypes](../api/oilseeds/productTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/categories": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators categories",
+      "description": "Example of a request: [/api/indicators/pmef/categories](../api/indicators/pmef/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/fruitAndVegetable/pricesSupplyChain/products": {
+      "sector": "Fruit and vegetables",
+      "summary": "Fruit and vegetable supply chain prices products",
+      "description": "Example of a request: [/api/fruitAndVegetable/pricesSupplyChain/products](../api/fruitAndVegetable/pricesSupplyChain/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/dairy/prices": {
+      "sector": "Milk and dairy",
+      "summary": "Dairy prices",
+      "description": "Example of a request: [/api/dairy/prices?products=butter,smp&memberStateCodes=BG,NL&years=2017&weeks=5](../api/dairy/prices?products=butter,smp&memberStateCodes=BG,NL&years=2017&weeks=5)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for dairy prices. Use ***/api/dairy/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must have the format yyyy.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for dairy. Week 1 is the week with the first Thursday in January.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for dairy prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for dairy prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "year",
+        "product"
+      ],
+      "dataset": true
+    },
+    "/api/cmefIndicators/categories": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators categories",
+      "description": "Example of a request: [/api/cmefIndicators/categories](../api/cmefIndicators/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cereal/stages": {
+      "sector": "Cereals",
+      "summary": "Cereal stages",
+      "description": "Example of a request: [/api/cereal/stages](../api/cereal/stages)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "stageName",
+        "stageCode"
+      ],
+      "dataset": false
+    },
+    "/api/beef/productCodes": {
+      "sector": "Beef",
+      "summary": "Beef (carcasses) product codes",
+      "description": "Example of a request: [/api/beef/productCodes](../api/beef/productCodes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/import/taric10ProductCodes": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud import TARIC 10 product codes",
+      "description": "Example of a request: [/api/taxud/weeklyData/import/taric10ProductCodes](../api/taxud/weeklyData/import/taric10ProductCodes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sugar/production/regions": {
+      "sector": "Sugar",
+      "summary": "Sugar production regions",
+      "description": "Example of a request: [/api/sugar/production/regions](../api/sugar/production/regions)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sheepAndGoat/production": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat meat production",
+      "description": "Example of a request: [/api/sheepAndGoat/production?memberStateCodes=AT&meats=Sheepmeat&items=Slaughterings&years=2022&months=June](../api/sheepAndGoat/production?memberStateCodes=AT&meats=Sheepmeat&items=Slaughterings&years=2022&months=June)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year to search for a specific sheep and goat production volume(s).",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month name(s) to search for sheep and goat production volume(s).",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "meats": {
+          "type": "array",
+          "description": "The optional sheep and goat meat name(s) to search for sheep and goat production volume(s). Use ***/api/sheepAndGoat/production/meats*** to get the complete list of meats.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "type": "array",
+          "description": "The optional sheep and goat meat item(s) to search for sheep and goat production volume(s). Use ***/api/sheepAndGoat/production/items*** to get the complete list of items.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "meat",
+        "item",
+        "tonnes",
+        "heads",
+        "kgPerHead"
+      ],
+      "dataset": true
+    },
+    "/api/rice/types": {
+      "sector": "Rice",
+      "summary": "Rice types",
+      "description": "Example of a request: [/api/rice/types](../api/rice/types)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/prices/month/priceTypes": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry monthly price types",
+      "description": "Example of a request: [/api/poultry/prices/month/priceTypes](../api/poultry/prices/month/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/pigmeat/cuts/priceTypes": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) weekly price types",
+      "description": "Example of a request: [/api/pigmeat/cuts/priceTypes](../api/pigmeat/cuts/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/organic/overallProducts": {
+      "sector": "Organic",
+      "summary": "Overall products",
+      "description": "Example of a request: [/api/organic/overallProducts](../api/organic/overallProducts)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oliveOil/markets": {
+      "sector": "Olive oil",
+      "summary": "Olive oil markets",
+      "description": "Example of a request: [/api/oliveOil/markets](../api/oliveOil/markets)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/markets": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds markets",
+      "description": "Example of a request: [/api/oilseeds/markets](../api/oilseeds/markets)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/liveAnimal/prices": {
+      "sector": "Beef",
+      "summary": "Beef (live animals) prices",
+      "description": "Example of a request: [/api/liveAnimal/prices?memberStateCodes=SE&years=2022&weeks=5,30&beginDate=31/01/2022&endDate=07/02/2022&categories=young%20store%20cattle](../api/liveAnimal/prices?memberStateCodes=SE&years=2022&weeks=5,30&beginDate=31/01/2022&endDate=07/02/2022&categories=young%20store%20cattle)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional beef categories. Use ***/api/liveAnimal/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for beef.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for beef.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for beef. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for beef prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for beef prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "weekNumber",
+        "category"
+      ],
+      "dataset": true
+    },
+    "/api/indicators/pmef/indicators": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators indicators",
+      "description": "Example of a request: [/api/indicators/pmef/indicators](../api/indicators/pmef/indicators)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/fruitAndVegetable/pricesSupplyChain/varieties": {
+      "sector": "Fruit and vegetables",
+      "summary": "Fruit and vegetable supply chain prices varieties",
+      "description": "Example of a request: [/api/fruitAndVegetable/pricesSupplyChain/varieties](../api/fruitAndVegetable/pricesSupplyChain/varieties)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/dairy/products": {
+      "sector": "Milk and dairy",
+      "summary": "Dairy products",
+      "description": "Example of a request: [/api/dairy/products](../api/dairy/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/indicators": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators indicators",
+      "description": "Example of a request: [/api/cmefIndicators/indicators](../api/cmefIndicators/indicators)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cereal/markets": {
+      "sector": "Cereals",
+      "summary": "Cereal markets",
+      "description": "Example of a request: [/api/cereal/markets](../api/cereal/markets)",
+      "parameters": {},
+      "response_type": "array",
+      "response_fields": [
+        "marketName",
+        "marketCode"
+      ],
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/sectors": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud sectors",
+      "description": "Example of a request: [/api/taxud/weeklyData/sectors](../api/taxud/weeklyData/sectors)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sheepAndGoat/production/meats": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat production meats",
+      "description": "Example of a request: [/api/sheepAndGoat/production/meats](../api/sheepAndGoat/production/meats)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/rice/varieties": {
+      "sector": "Rice",
+      "summary": "Rice varieties",
+      "description": "Example of a request: [/api/rice/varieties](../api/rice/varieties)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/egg/prices": {
+      "sector": "Eggs and poultry",
+      "summary": "Egg prices",
+      "description": "Example of a request: [/api/poultry/egg/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020&farmingMethods=Barn,Cage](../api/poultry/egg/prices?memberStateCodes=PT,ES&beginDate=22/01/2019&endDate=22/04/2020&farmingMethods=Barn,Cage)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "farmingMethods": {
+          "type": "array",
+          "description": "The optional egg(s) farming method(s). Use ***/api/poultry/egg/farmingMethods*** to get the complete list of farming methods.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) to search for egg price.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weekNumbers": {
+          "type": "array",
+          "description": "The optional week number(s) to search for egg price.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for egg price.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for egg price.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for egg price.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "farmingMethod",
+        "marketingYear",
+        "weekNumber",
+        "memberStateCode",
+        "memberStateName"
+      ],
+      "dataset": true
+    },
+    "/api/pigmeat/cuts/prices/month": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) monthly prices",
+      "description": "Example of a request: [/api/pigmeat/cuts/prices/month?memberStateCodes=IT&categories=Minced%20Meat&priceTypes=Selling%20price&marketingYears=2022&months=1](../api/pigmeat/cuts/prices/month?memberStateCodes=IT&categories=Minced%20Meat&priceTypes=Selling%20price&marketingYears=2022&months=1)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) of the pigmeat cuts monthly prices. Use ***/api/pigmeat/cuts/prices/month/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional price type(s) of the pigmeat cuts monthly prices. Use ***/api/pigmeat/cuts/prices/month/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional year(s) to search for pigmeat cuts monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for pigmeat cuts monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for pigmeat cuts monthly prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for pigmeat cuts monthly prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "marketingYear",
+        "monthNumber",
+        "month",
+        "category",
+        "priceType"
+      ],
+      "dataset": true
+    },
+    "/api/oliveOil/production": {
+      "sector": "Olive oil",
+      "summary": "Olive oil production volumes",
+      "description": "Example of a request with 'annual' granularity: [/api/oliveOil/production?granularity=annual&memberStateCodes=PT&productionYears=2018](../api/oliveOil/production?granularity=annual&memberStateCodes=PT&productionYears=2018) Example of a request with 'monthly' granularity: [/api/oliveOil/production?granularity=monthly&memberStateCodes=IT&productionYears=2018&months=1](../api/oliveOil/production?granularity=monthly&memberStateCodes=IT&productionYears=2018&months=1)",
+      "parameters": {
+        "granularity": {
+          "type": "string",
+          "description": "The mandatory granularity parameter must be either 'annual' or 'monthly'.",
+          "required": true
+        },
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) must be in format yyyy/yy to search for olive oil production volumes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "productionYears": {
+          "type": "array",
+          "description": "The optional production year(s) must be in format yyyy to search for olive oil production volumes.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional production month(s) parameter is only used for granularity 'monthly'.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "dataset": true
+    },
+    "/api/oilseeds/marketStages": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds market stages",
+      "description": "Example of a request: [/api/oilseeds/marketStages](../api/oilseeds/marketStages)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/liveAnimal/categories": {
+      "sector": "Beef",
+      "summary": "Beef (live animals) categories",
+      "description": "Example of a request: [/api/liveAnimal/categories](../api/liveAnimal/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/subindicators": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators subindicators",
+      "description": "Example of a request: [/api/indicators/pmef/subindicators?indicators=Irrigable%20land](../api/indicators/pmef/subindicators?indicators=Irrigable%20land)",
+      "parameters": {
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) to search for subindicator(s). Use ***/api/indicators/pmef/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/dairy/production": {
+      "sector": "Milk and dairy",
+      "summary": "Dairy production volumes",
+      "description": "Example of a request: [/api/dairy/production?memberStateCodes=AT&categories=Acidified%20milk%20(yoghurts%20and%20other),Total%20raw%20cow's%20milk%20delivered%20to%20dairies&years=2021&months=1](../api/dairy/production?memberStateCodes=AT&categories=Acidified%20milk%20(yoghurts%20and%20other),Total%20raw%20cow's%20milk%20delivered%20to%20dairies&years=2021&months=1)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional dairy category(ies). Use ***/api/dairy/production/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must be in format yyyy to search for dairy production volumes.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) of the year to search for dairy production volumes.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "category",
+        "unit",
+        "production",
+        "fatUnit",
+        "fat",
+        "proteinUnit",
+        "protein"
+      ],
+      "dataset": true
+    },
+    "/api/cmefIndicators/subindicators": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators subindicators",
+      "description": "Example of a request: [/api/cmefIndicators/subindicators?indicators=C.01%20Population](../api/cmefIndicators/subindicators?indicators=C.01%20Population)",
+      "parameters": {
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) to search for subindicator(s). Use ***/api/cmefIndicators/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cereal/production": {
+      "sector": "Cereals",
+      "summary": "Cereal production volumes",
+      "description": "Example of a request: [/api/cereal/production?memberStateCodes=AT&crops=Barley&years=2021](../api/cereal/production?memberStateCodes=AT&crops=Barley&years=2021)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must be in format yyyy to search for cereal production volumes.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "crops": {
+          "type": "array",
+          "description": "The optional crop(s) to search for cereal production volumes. Use ***/api/cereal/production/crops*** to get the complete list of crops.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "crop",
+        "grossProduction",
+        "area",
+        "yield"
+      ],
+      "dataset": true
+    },
+    "/api/taxud/weeklyData/importCategories": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud import categories",
+      "description": "Example of a request: [/api/taxud/weeklyData/importCategories](../api/taxud/weeklyData/importCategories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/sheepAndGoat/production/items": {
+      "sector": "Sheep and goat",
+      "summary": "Sheep and goat production items",
+      "description": "Example of a request: [/api/sheepAndGoat/production/items](../api/sheepAndGoat/production/items)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/rice/production": {
+      "sector": "Rice",
+      "summary": "Rice production area and quantities",
+      "description": "Example of a request: [/api/rice/production?years=2020,2019&memberStateCodes=PT,ES&products=(1)%20Round%20grain%20paddy%20rice,(2)%20Medium%20grain%20paddy%20rice&types=1006103000](../api/rice/production?years=2020,2019&memberStateCodes=PT,ES&products=(1)%20Round%20grain%20paddy%20rice,(2)%20Medium%20grain%20paddy%20rice&types=1006103000)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) must have the format yyyy.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for rice production area and quantities. Use ***/api/rice/production/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "types": {
+          "type": "array",
+          "description": "The optional type(s) to search for rice production area and quantities. Use ***/api/rice/production/types*** to get the complete list of types.",
+          "required": false,
+          "items": {
+            "type": "number"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "product",
+        "type",
+        "area",
+        "areaUnit",
+        "milledRiceEquivalentQuantity",
+        "riceHuskQuantity",
+        "quantityUnit"
+      ],
+      "dataset": true
+    },
+    "/api/poultry/egg/farmingMethods": {
+      "sector": "Eggs and poultry",
+      "summary": "Egg farming methods",
+      "description": "Example of a request: [/api/poultry/egg/farmingMethods](../api/poultry/egg/farmingMethods)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/pigmeat/cuts/prices/month/categories": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) monthly categories",
+      "description": "Example of a request: [/api/pigmeat/cuts/prices/month/categories](../api/pigmeat/cuts/prices/month/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/production": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds and protein crops production volumes",
+      "description": "Example of a request: [/api/oilseeds/production?memberStateCodes=AT&years=2022&crops=Broad/field%20beans](../api/oilseeds/production?memberStateCodes=AT&years=2022&crops=Broad/field%20beans)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional years(s) must be in format yyyy to search for oilseeds and protein crops production volumes.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "crops": {
+          "type": "array",
+          "description": "The optional crop(s) of an oilseed. Use ***/api/oilseeds/production/crops*** to get the complete list of crops.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "type": {
+          "type": "string",
+          "description": "The optional type of an oilseed. Values must be either 'protein' or 'oilseeds'.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "crop",
+        "grossProduction",
+        "area",
+        "yield"
+      ],
+      "dataset": true
+    },
+    "/api/indicators/pmef/parameters": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators parameters",
+      "description": "Example of a request: [/api/indicators/pmef/parameters?indicators=Irrigable%20land&subindicators=Share%20of%20irrigated%20area](../api/indicators/pmef/parameters?indicators=Irrigable%20land&subindicators=Share%20of%20irrigated%20area)",
+      "parameters": {
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) of the PMEF indicator to search for parameter(s). Use ***/api/indicators/pmef/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "subindicators": {
+          "type": "array",
+          "description": "The optional name(s) of the subindicator(s) of the PMEF indicator to search for parameter(s). Use ***/api/indicators/pmef/subindicators*** to get the complete list of subindicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/dairy/production/categories": {
+      "sector": "Milk and dairy",
+      "summary": "Dairy production categories",
+      "description": "Example of a request: [/api/dairy/production/categories](../api/dairy/production/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/parameters": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators parameters",
+      "description": "Example of a request: [/api/cmefIndicators/parameters?indicators=C.01%20Population&subindicators=Distribution%20of%20population%20by%20type%20of%20region](../api/cmefIndicators/parameters?indicators=C.01%20Population&subindicators=Distribution%20of%20population%20by%20type%20of%20region)",
+      "parameters": {
+        "indicators": {
+          "type": "array",
+          "description": "The optional name(s) of the indicator(s) of the CMEF indicator to search for parameter(s). Use ***/api/cmefIndicators/indicators*** to get the complete list of indicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "subindicators": {
+          "type": "array",
+          "description": "The optional name(s) of the subindicator(s) of the CMEF indicator to search for parameter(s). Use ***/api/cmefIndicators/subindicators*** to get the complete list of subindicators.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cereal/production/crops": {
+      "sector": "Cereals",
+      "summary": "Cereal production crops",
+      "description": "Example of a request: [/api/cereal/production/crops](../api/cereal/production/crops)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) weekly prices",
+      "description": "Example of a request: [/api/beef/cuts/prices?memberStateCodes=AT,LT&categories=Forequarter,Minced%20Meat&priceTypes=Selling%20price&beginDate=20/06/2025&endDate=30/06/2025&years=2024,2025&weeks=23,24,25&months=5,6,7](../api/beef/cuts/prices?memberStateCodes=AT,LT&categories=Forequarter,Minced%20Meat&priceTypes=Selling%20price&beginDate=20/06/2025&endDate=30/06/2025&years=2024,2025&weeks=23,24,25&months=5,6,7)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) of the beef cuts weekly prices. Use ***/api/beef/cuts/prices/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional price type(s) of the beef cuts weekly prices. Use ***/api/beef/cuts/prices/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for beef cuts weekly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for beef cuts weekly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for beef cuts weekly prices. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for beef cuts weekly prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for beef cuts weekly prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "year",
+        "category",
+        "priceType",
+        "weekNumber"
+      ],
+      "dataset": true
+    },
+    "/api/taxud/weeklyData/export": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud export weekly data",
+      "description": "Example of a request: [/api/taxud/weeklyData/export?memberStateCodes=NL&partnerCodes=AR&products=Beef%20offals§ors=Beef&taric10ProductCodes=0206210000&cn8ProductCodes=02062100](../api/taxud/weeklyData/export?memberStateCodes=NL&partnerCodes=AR&products=Beef%20offals§ors=Beef&taric10ProductCodes=0206210000&cn8ProductCodes=02062100) IMPORTANT: Please note that at lease one sector or one product must be present in query parameters.",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "partnerCodes": {
+          "type": "array",
+          "description": "The optional partner country code(s).",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "sectors": {
+          "type": "array",
+          "description": "The optional sector(s) to search for data. Use ***/api/taxud/weeklyData/sectors*** to get the complete list of sectors.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for data. Use ***/api/taxud/weeklyData/export/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "cn8ProductCodes": {
+          "type": "array",
+          "description": "The optional CN 8 length product code(s) to search for data. Use ***/api/taxud/weeklyData/export/cn8ProductCodes*** to get the complete list of CN 8 product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "taric10ProductCodes": {
+          "type": "array",
+          "description": "The optional TARIC 10 length product code(s) to search for data. Use ***/api/taxud/weeklyData/export/taric10ProductCodes*** to get the complete list of TARIC 10 product codes.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketing year(s) must have the format yyyy or yyyy/yyyy.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for data.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "weeks": {
+          "type": "array",
+          "description": "The optional week(s) of a year to search for weekly data. The first week of January is number 1.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "sector",
+        "marketingYear",
+        "week",
+        "memberStateCode",
+        "memberStateName",
+        "partnerCode",
+        "partner",
+        "product",
+        "cn8ProductCode",
+        "taric10ProductCode",
+        "procedure",
+        "preference",
+        "euroValue",
+        "unitValue",
+        "kg",
+        "kgEquivalent",
+        "coefficient"
+      ],
+      "dataset": true
+    },
+    "/api/rice/production/products": {
+      "sector": "Rice",
+      "summary": "Rice production products",
+      "description": "Example of a request: [/api/rice/production/products](../api/rice/production/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/production": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry production",
+      "description": "Example of a request: [/api/poultry/production?memberStateCodes=AT&years=2021](../api/poultry/production?memberStateCodes=AT&years=2021)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States to search for poultry production.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "animals": {
+          "type": "array",
+          "description": "The optional poultry animals to search for poultry production. Use ***/api/poultry/production/animals*** to get the complete list of animals.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for poultry production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) number to search for poultry production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "animal",
+        "tonnes",
+        "heads",
+        "kgPerHead"
+      ],
+      "dataset": true
+    },
+    "/api/pigmeat/cuts/prices/month/priceTypes": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat (cuts) monthly price types",
+      "description": "Example of a request: [/api/pigmeat/cuts/prices/month/priceTypes](../api/pigmeat/cuts/prices/month/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/production/crops": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds and protein crops production crops",
+      "description": "Example of a request: [/api/oilseeds/production/crops](../api/oilseeds/production/crops)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/units": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators units",
+      "description": "Example of a request: [/api/indicators/pmef/units](../api/indicators/pmef/units)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/units": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators units",
+      "description": "Example of a request: [/api/cmefIndicators/units](../api/cmefIndicators/units)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices/categories": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) weekly categories",
+      "description": "Example of a request: [/api/beef/cuts/prices/categories](../api/beef/cuts/prices/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/export/products": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud export products",
+      "description": "Example of a request: [/api/taxud/weeklyData/export/products](../api/taxud/weeklyData/export/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/rice/production/types": {
+      "sector": "Rice",
+      "summary": "Rice production types",
+      "description": "Example of a request: [/api/rice/production/types](../api/rice/production/types)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/poultry/production/animals": {
+      "sector": "Eggs and poultry",
+      "summary": "Poultry production animals",
+      "description": "Example of a request: [/api/poultry/production/animals](../api/poultry/production/animals)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/pigmeat/production": {
+      "sector": "Pigmeat",
+      "summary": "Pigmeat production",
+      "description": "Example of a request: [/api/pigmeat/production?memberStateCodes=SE&years=2022](../api/pigmeat/production?memberStateCodes=SE&years=2022)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States to search for pigmeat production.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for pigmeat production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) number to search for pigmeat production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "tonnes",
+        "heads",
+        "kgPerHead"
+      ],
+      "dataset": true
+    },
+    "/api/oilseeds/crops/prices": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds protein crops prices",
+      "description": "Example of a request: [/api/oilseeds/crops/prices?memberStateCodes=IT&marketingYears=2023/2024&months=1&productTypes=Feed&products=Alfalfa&marketStages=IT%20-%20Milano%20-%20DELFIRST](../api/oilseeds/crops/prices?memberStateCodes=IT&marketingYears=2023/2024&months=1&productTypes=Feed&products=Alfalfa&marketStages=IT%20-%20Milano%20-%20DELFIRST)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketingYears": {
+          "type": "array",
+          "description": "The optional marketingYears(s) must be in format yyyy/yyyy to search for oilseeds protein crops prices.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) number to search for oilseed protein crops prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "products": {
+          "type": "array",
+          "description": "The optional product(s) to search for oilseeds protein crops prices. Use ***/api/oilseeds/crops/products*** to get the complete list of products.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "productTypes": {
+          "type": "array",
+          "description": "The optional product type(s) to search for oilseeds protein crops prices. Use ***/api/oilseeds/crops/productTypes*** to get the complete list of product types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "marketStages": {
+          "type": "array",
+          "description": "The optional market stage(s) to search for oilseeds protein crops prices. Use ***/api/oilseeds/crops/marketStages*** to get the complete list of market stages.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for oilseed protein crops price.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for oilseed protein crops price.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "marketingYear",
+        "product",
+        "productType",
+        "marketStage",
+        "month",
+        "beginDate",
+        "endDate",
+        "price"
+      ],
+      "dataset": true
+    },
+    "/api/indicators/pmef/codes": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators codes",
+      "description": "Example of a request: [/api/indicators/pmef/codes](../api/indicators/pmef/codes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/codes": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators codes",
+      "description": "Example of a request: [/api/cmefIndicators/codes](../api/cmefIndicators/codes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices/priceTypes": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) weekly price types",
+      "description": "Example of a request: [/api/beef/cuts/prices/priceTypes](../api/beef/cuts/prices/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/taxud/weeklyData/export/cn8ProductCodes": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud export CN 8 product codes",
+      "description": "Example of a request: [/api/taxud/weeklyData/export/cn8ProductCodes](../api/taxud/weeklyData/export/cn8ProductCodes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/crops/products": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds protein crops products",
+      "description": "Example of a request: [/api/oilseeds/crops/products](../api/oilseeds/crops/products)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/dataSources": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators sources",
+      "description": "Example of a request: [/api/indicators/pmef/dataSources](../api/indicators/pmef/dataSources)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/cmefIndicators/sources": {
+      "sector": "Indicators CMEF",
+      "summary": "CMEF indicators sources",
+      "description": "Example of a request: [/api/cmefIndicators/sources](../api/cmefIndicators/sources)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices/month": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) monthly prices",
+      "description": "Example of a request: [/api/beef/cuts/prices/month?memberStateCodes=DE,LT&categories=Minced%20meat&priceTypes=Selling%20price&years=2022&months=1,2&beginDate=01/01/2022&endDate=31/03/2022](../api/beef/cuts/prices/month?memberStateCodes=DE,LT&categories=Minced%20meat&priceTypes=Selling%20price&years=2022&months=1,2&beginDate=01/01/2022&endDate=31/03/2022)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional category(ies) of the beef cuts monthly prices. Use ***/api/beef/cuts/prices/month/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "priceTypes": {
+          "type": "array",
+          "description": "The optional price type(s) of the beef cuts monthly prices. Use ***/api/beef/cuts/prices/month/priceTypes*** to get the complete list of price types.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for beef cuts monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) to search for beef cuts monthly prices.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "beginDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval start to search for beef cuts monthly prices.",
+          "required": false
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The optional date (dd/mm/yyyy) interval end to search for beef cuts monthly prices.",
+          "required": false
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "beginDate",
+        "endDate",
+        "price",
+        "unit",
+        "year",
+        "category",
+        "priceType",
+        "monthNumber",
+        "month"
+      ],
+      "dataset": true
+    },
+    "/api/taxud/weeklyData/export/taric10ProductCodes": {
+      "sector": "Taxud weekly data",
+      "summary": "Taxud export TARIC 10 product codes",
+      "description": "Example of a request: [/api/taxud/weeklyData/export/taric10ProductCodes](../api/taxud/weeklyData/export/taric10ProductCodes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/crops/productTypes": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds protein crops product types\n",
+      "description": "Example of a request: [/api/oilseeds/crops/productTypes](../api/oilseeds/crops/productTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/indicators/pmef/planned": {
+      "sector": "Indicators PMEF",
+      "summary": "PMEF indicators planned/realised",
+      "description": "Example of a request: [/api/indicators/pmef/planned](../api/indicators/pmef/planned)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices/month/categories": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) monthly categories",
+      "description": "Example of a request: [/api/beef/cuts/prices/month/categories](../api/beef/cuts/prices/month/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/oilseeds/crops/marketStages": {
+      "sector": "Oilseeds and protein crops",
+      "summary": "Oilseeds protein crops market stages",
+      "description": "Example of a request: [/api/oilseeds/crops/marketStages](../api/oilseeds/crops/marketStages)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/cuts/prices/month/priceTypes": {
+      "sector": "Beef",
+      "summary": "Beef (cuts) monthly price types",
+      "description": "Example of a request: [/api/beef/cuts/prices/month/priceTypes](../api/beef/cuts/prices/month/priceTypes)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    },
+    "/api/beef/production": {
+      "sector": "Beef",
+      "summary": "Beef production",
+      "description": "Example of a request: [/api/beef/production?memberStateCodes=SE&years=2022](../api/beef/production?memberStateCodes=SE&years=2022)",
+      "parameters": {
+        "memberStateCodes": {
+          "type": "array",
+          "description": "The optional codes of the EU Member States to search for beef production.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "description": "The optional beef categories to search for beef production. Use ***/api/beef/production/categories*** to get the complete list of categories.",
+          "required": false,
+          "items": {
+            "type": "string"
+          }
+        },
+        "years": {
+          "type": "array",
+          "description": "The optional year(s) to search for beef production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        },
+        "months": {
+          "type": "array",
+          "description": "The optional month(s) number to search for beef production.",
+          "required": false,
+          "items": {
+            "type": "integer"
+          }
+        }
+      },
+      "response_type": "array",
+      "response_fields": [
+        "memberStateCode",
+        "memberStateName",
+        "year",
+        "month",
+        "category",
+        "tonnes",
+        "heads",
+        "kgPerHead"
+      ],
+      "dataset": true
+    },
+    "/api/beef/production/categories": {
+      "sector": "Beef",
+      "summary": "Beef production categories",
+      "description": "Example of a request: [/api/beef/production/categories](../api/beef/production/categories)",
+      "parameters": {},
+      "response_type": "array",
+      "dataset": false
+    }
+  }
+}

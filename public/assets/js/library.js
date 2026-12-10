@@ -9,6 +9,22 @@
     const quota = document.getElementById('library-quota');
     const results = document.getElementById('library-results');
     const refresh = document.getElementById('library-refresh');
+    const tagFilter = document.getElementById('library-tag-filter');
+    const tagsInput = document.getElementById('library-tags');
+    const tagSuggestions = document.getElementById('library-tag-suggestions');
+    let availableTags = [], tagsVersion = null, listGeneration = 0;
+    function suggestTags() {
+        const value = tagsInput.value, caret = tagsInput.selectionStart ?? value.length;
+        const start = value.lastIndexOf(',', Math.max(0,caret-1)) + 1;
+        const next = value.indexOf(',',caret), end = next < 0 ? value.length : next;
+        const part = value.slice(start,end).trim().normalize('NFC').toLocaleLowerCase();
+        const used = new Set((value.slice(0,start)+value.slice(end)).split(',').map(t=>t.trim().normalize('NFC').toLocaleLowerCase()));
+        const matches = availableTags.filter(tag=>!used.has(tag.normalize('NFC').toLocaleLowerCase()) && tag.toLocaleLowerCase().includes(part)).slice(0,12);
+        tagSuggestions.replaceChildren(...matches.map(tag=>new Option(tag, value.slice(0,start)+(start?' ':'')+tag+value.slice(end))));
+    }
+    tagsInput.addEventListener('input',suggestTags);
+    tagsInput.addEventListener('click',suggestTags);
+    tagsInput.addEventListener('focus',suggestTags);
     const dialog = document.getElementById('library-preview');
     const preview = document.getElementById('library-preview-body');
     const descriptionDialog = document.getElementById('library-description-dialog');
@@ -49,23 +65,34 @@
     }
     function controls(disabled) {
         busy = disabled;
-        form.querySelectorAll('button, input').forEach(node => node.disabled = disabled);
+        form.querySelectorAll('button, input, select').forEach(node => node.disabled = disabled);
         results.querySelectorAll('button').forEach(node => node.disabled = disabled || node.dataset.analysisBusy === '1');
     }
     async function list() {
-        const data = await request('list');
+        const ticket = ++listGeneration;
+        const selectedTag = tagFilter.value;
+        const data = await request('list', selectedTag ? {tag:selectedTag} : {});
+        if (ticket !== listGeneration) return;
+        availableTags = data.tags || [];
+        tagFilter.replaceChildren(new Option(LANG.LIB_TAG_ALL,''), ...availableTags.map(tag=>new Option(tag,tag)));
+        const canonicalTag = availableTags.find(t=>t.toLocaleLowerCase()===selectedTag.toLocaleLowerCase()) || selectedTag;
+        if (selectedTag && !availableTags.includes(canonicalTag)) tagFilter.append(new Option(selectedTag,selectedTag));
+        tagFilter.value = canonicalTag;
         maximum = Math.min(data.max_file_bytes, Number(root.dataset.phpLimit));
         quota.textContent = `${LANG.LIB_USAGE}: ${bytes(data.used_bytes)} / ${bytes(data.quota_bytes)} · ${LANG.LIB_MAX_FILE}: ${bytes(maximum)}`;
         pendingAnalysis = data.files.some(file => ['queued','processing'].includes(file.analysis?.status));
         const focused = document.activeElement?.closest('[data-file-action]');
         const focusId = focused?.dataset.fileId, focusAction = focused?.dataset.fileAction;
         results.replaceChildren();
-        if (!data.files.length) results.append(element('li', LANG.LIB_EMPTY));
+        if (!data.files.length) results.append(element('li', selectedTag ? LANG.LIB_TAG_EMPTY : LANG.LIB_EMPTY));
         for (const file of data.files) {
             const row = element('li', undefined, 'library-file');
             const info = element('div', undefined, 'library-file-info');
             const stateLabels = file.processing_type === 'image' ? states : documentStates;
-            info.append(element('strong', file.name), element('small', `${bytes(file.size)} · ${new Date(file.created_at).toLocaleString()} · ${stateLabels[file.analysis?.status] || LANG.LIB_STORED}`));
+            const heading = element('strong', undefined, 'library-file-name');
+            heading.append(element('span',file.name));
+            if (file.tags?.length) heading.append(element('span',file.tags.join(', '),'library-file-tags'));
+            info.append(heading, element('small', `${bytes(file.size)} · ${new Date(file.created_at).toLocaleString()} · ${stateLabels[file.analysis?.status] || LANG.LIB_STORED}`));
             const actions = element('div', undefined, 'library-file-actions');
             const choices = [['open', LANG.LIB_OPEN], ['download', LANG.LIB_DOWNLOAD]];
             if (file.analyzable) choices.push(['analyze', file.analysis?.status === 'ready' ? LANG.LIB_FILE_AGAIN : LANG.LIB_FILE_ANALYZE]);
@@ -153,6 +180,7 @@
         catch (error) { status.textContent = error.message; }
         finally { controls(false); }
     });
+    tagFilter.addEventListener('change', () => { if (!busy) refresh.click(); });
     results.addEventListener('click', async event => {
         const button = event.target.closest('[data-file-action]');
         if (!button || busy) return;
@@ -222,9 +250,12 @@
     });
     async function openDescription(fileId) {
         descriptionId = fileId;
-        descriptionVersion = null;
+        descriptionVersion = tagsVersion = null;
         const ticket = ++descriptionGeneration;
         descriptionText.value = '';
+        tagsInput.value = '';
+        tagsInput.disabled = true;
+        tagSuggestions.replaceChildren();
         descriptionText.disabled = descriptionSave.disabled = true;
         descriptionStatus.textContent = LANG.LIB_DESCRIPTION_LOADING;
         descriptionDialog.querySelector('[data-description-name]').textContent = '';
@@ -235,6 +266,11 @@
             descriptionDialog.querySelector('[data-description-name]').textContent = data.name;
             descriptionText.value = data.description.text;
             descriptionVersion = data.description.version;
+            tagsInput.value = (data.tags || []).join(', ');
+            tagsVersion = data.tags_version;
+            availableTags = data.available_tags || availableTags;
+            tagsInput.disabled = data.busy;
+            suggestTags();
             descriptionText.disabled = descriptionSave.disabled = data.busy;
             descriptionStatus.textContent = data.busy ? LANG.LIB_ERR_DESCRIPTION_BUSY :
                 data.description.source === 'manual' ? LANG.LIB_DESCRIPTION_MANUAL : '';
@@ -247,16 +283,20 @@
         event.preventDefault();
         if (descriptionSaving || descriptionText.disabled || !descriptionVersion) return;
         descriptionSaving = true;
+        tagsInput.disabled = true;
         descriptionText.disabled = descriptionSave.disabled = descriptionCancel.disabled = true;
         descriptionStatus.textContent = LANG.LIB_DESCRIPTION_SAVING;
         try {
-            const data = await request('description-save', {file_id:descriptionId, version:descriptionVersion, description:descriptionText.value});
+            const data = await request('description-save', {file_id:descriptionId, version:descriptionVersion, description:descriptionText.value, tags:tagsInput.value, tags_version:tagsVersion});
             descriptionVersion = data.description.version;
+            tagsVersion = data.tags_version;
+            tagsInput.value = (data.tags || []).join(', ');
             descriptionStatus.textContent = LANG.LIB_DESCRIPTION_SAVED;
             try { await list(); } catch (error) { status.textContent = error.message; }
         } catch (error) { descriptionStatus.textContent = error.message; }
         finally {
             descriptionSaving = false;
+            tagsInput.disabled = false;
             descriptionText.disabled = descriptionSave.disabled = descriptionCancel.disabled = false;
         }
     });
@@ -265,7 +305,8 @@
     descriptionDialog.addEventListener('close', () => {
         descriptionGeneration++;
         const fileId = descriptionId;
-        descriptionId = descriptionVersion = null;
+        descriptionId = descriptionVersion = tagsVersion = null;
+        tagSuggestions.replaceChildren();
         Array.from(results.querySelectorAll('[data-file-action="description"]')).find(button => button.dataset.fileId === fileId)?.focus();
     });
     dialog.addEventListener('close', clearPreview);

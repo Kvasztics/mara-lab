@@ -258,6 +258,7 @@ private function processSend(array $input, ?array $turn = null, ?\Closure $onTex
           }
 
     $replyError = null;
+    ToolFeedback::begin($input['tool_error_token'] ?? null);
     try {
         $turn ??= $this->db->unansweredTurn($chatId, $modelId, $messageId);
         if ($turn === null) {
@@ -284,6 +285,7 @@ private function processSend(array $input, ?array $turn = null, ?\Closure $onTex
             $result['titles'] = $this->chat_titles($modelId);
         }
     }
+    $result['tool_errors']=ToolFeedback::current()['errors'];
     return $result;
   }
 
@@ -696,6 +698,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 $name = is_array($function) ? ($function['name'] ?? null) : null;
                 $args = $this->parseToolArguments($function['arguments'] ?? []);
                 if (!is_string($name) || $name === '' || $args === null) {
+                    ToolFeedback::record(is_string($name) && $name!=='' ? $name : 'unknown', 'Malformed tool call. Continuing without tools.');
                     $this->TOOLS->log('REJECTED', is_string($name) ? $name : '', [
                         'chat_id' => $chatId,
                         'model_id' => $modelId,
@@ -806,6 +809,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 if (in_array($name,['create_cad','cad_program'],true) && !empty($toolResult['success']) && is_array($toolResult['result'])) {
                     $cadDrawings[]=['id'=>$toolResult['result']['id']];
                 }
+                if (empty($toolResult['success'])) ToolFeedback::record($name,(string)($toolResult['error'] ?? 'Tool failed.'));
                 $toolMessageResult = $toolResult;
                 if (
                     $name === 'generate_image' &&
@@ -928,6 +932,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           'library_results' => array_values($libraryResults),
           'shown_results' => array_values($shownResults),
           'cad_drawings' => $cadDrawings,
+          'tool_errors' => ToolFeedback::current()['errors'],
         ];
         if ($searchStateChanged) $metrics['search_state']=$searchState;
 

@@ -18,11 +18,13 @@ public function getstatus(): void
     User::loggedIn();
 
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
 
     echo json_encode(
         [
           'success' => true,
-          'status'  => Status::get()
+          'status'  => Status::get(),
+          'tool_feedback' => \mara\core\ToolFeedback::snapshot()
         ],
         JSON_UNESCAPED_UNICODE
     );

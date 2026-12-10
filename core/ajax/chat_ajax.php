@@ -176,6 +176,7 @@ class chat_ajax
           $result = ['success' => false, 'error' => $error instanceof EmbeddingException
               ? $error->getMessage() : LANG['CHAT_TURN_ERROR']];
       }
+      if (in_array($action, ['regenerate', 'retry'], true)) $result['tool_errors'] = \mara\core\ToolFeedback::current()['errors'];
       echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
   }
 
@@ -276,6 +277,8 @@ public function sendmessage(): void
         $result = ['success' => false, 'error' => $stream ? LANG['CHAT_STREAM_INTERRUPTED'] :
             'Az üzenet feldolgozása sikertelen. Ellenőrizd a szerver naplóját.'];
     }
+
+    $result['tool_errors'] = \mara\core\ToolFeedback::current()['errors'];
 
     if ($emit !== null) {
         $emit(['result' => $result]);

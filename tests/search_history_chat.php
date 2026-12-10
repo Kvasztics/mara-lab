@@ -79,6 +79,7 @@ namespace {
         public function definition(): array {return ['type'=>'function','function'=>['name'=>'search_file']];}
         public function execute(array $args,array $context=[]): mixed {return [];}
     });
+    require dirname(__DIR__).'/core/ToolFeedback.php';
     require dirname(__DIR__).'/core/Chat.php';
     class TestSearchChat extends \mara\core\Chat {
         public function renderRating(?array $rating): string {return '';}

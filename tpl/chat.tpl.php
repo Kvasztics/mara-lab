@@ -162,6 +162,7 @@
                 <pre id="document_text"></pre>
             </details>
             <div id="attachment_feedback" class="attachment-feedback" role="status" aria-live="polite"></div>
+            <div id="tool_feedback" class="attachment-feedback tool-feedback" role="status" aria-live="polite" hidden></div>
 
 
             <div class="composer-inner">

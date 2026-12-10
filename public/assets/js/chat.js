@@ -98,6 +98,30 @@ let attachmentUploading = false;
 let chatSending = false;
 let attachmentVersion = 0;
 
+let toolErrorToken = '';
+let toolStatusEpoch = 0;
+function showToolErrors(errors = []) {
+    const box = document.getElementById('tool_feedback');
+    if (!box) return;
+    box.replaceChildren();
+    const items = Array.isArray(errors) ? errors.filter(e=>e && typeof e.tool==='string' && typeof e.error==='string') : [];
+    box.hidden = !items.length;
+    if (!items.length) return;
+    const title = document.createElement('strong');
+    title.textContent = LANG.CHAT_TOOL_ERRORS;
+    const list = document.createElement('ul');
+    for (const error of items) {
+        const row = document.createElement('li');
+        row.textContent = error.tool + ': ' + error.error;
+        list.append(row);
+    }
+    box.append(title,list);
+}
+function beginToolFeedback() {
+    toolErrorToken = globalThis.crypto?.randomUUID?.() || ('turn_' + Date.now() + '_' + Math.random().toString(36).slice(2));
+    showToolErrors();
+}
+
 function attachmentFeedback(text = '') {
     const element = document.getElementById('attachment_feedback');
     if (element) { element.textContent = text; }
@@ -1170,6 +1194,7 @@ let chatStatusTimer = null;
 function startChatStatus()
   {
     stopChatStatus();
+    const statusEpoch = toolStatusEpoch;
 
     chatStatusTimer = setInterval(
       async () =>
@@ -1185,6 +1210,8 @@ function startChatStatus()
               );
 
               const result = await response.json();
+              if (statusEpoch !== toolStatusEpoch) return;
+              if (result.tool_feedback?.token === toolErrorToken) showToolErrors(result.tool_feedback.errors);
 
               if (
                   result.success &&
@@ -1211,6 +1238,7 @@ function startChatStatus()
  */
 function stopChatStatus()
   {
+    toolStatusEpoch++;
     if (chatStatusTimer !== null)
       {
         clearInterval(chatStatusTimer);
@@ -1277,6 +1305,7 @@ async function sendMessage()
       }
 
     chatSending = true;
+    beginToolFeedback();
     attachmentBusy();
     const sentAttachment = chatAttachment;
 
@@ -1312,6 +1341,7 @@ async function sendMessage()
         const data = new FormData();
 
         data.append('message', message);
+        data.append('tool_error_token', toolErrorToken);
         if (typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
             data.append('stream', '1');
         }
@@ -1353,6 +1383,7 @@ async function sendMessage()
             partialReply.firstChild.append(document.createTextNode(delta));
             messages.scrollTop = messages.scrollHeight;
         });
+        showToolErrors(result.tool_errors);
         if (result.success) partialReply?.remove();
 
         if (!result.success)
@@ -1806,6 +1837,7 @@ async function runTurnAction(button) {
     const container = document.getElementById('chat_messages');
     if (!row || !container || !row.isConnected || button.disabled) return;
     chatSending = true;
+    if (generatesReply) beginToolFeedback();
     attachmentFeedback();
     attachmentBusy();
     refreshTurnActions();
@@ -1818,6 +1850,7 @@ async function runTurnAction(button) {
         const data = new FormData();
         data.append('id', row.dataset.messageId);
         data.append('csrf_token', button.dataset.csrf || '');
+        data.append('tool_error_token', toolErrorToken);
         data.append('rate_user', document.getElementById('rate_user')?.checked ? '1' : '0');
         data.append('emotional_ball', document.getElementById('emotional_ball')?.checked ? '1' : '0');
         const response = await chatFetch(
@@ -1828,6 +1861,7 @@ async function runTurnAction(button) {
             }
         );
         const result = await response.json();
+        if (generatesReply) showToolErrors(result.tool_errors);
         if (response.status === 401 && result.redirect) {
             window.location.assign(result.redirect);
             return;

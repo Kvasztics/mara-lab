@@ -13,6 +13,9 @@
                 <button class="library-icon-button library-heading-action" type="button" id="library-refresh"
                     title="<?= htmlspecialchars(LANG['LIB_REFRESH'], ENT_QUOTES, 'UTF-8') ?>"
                     aria-label="<?= htmlspecialchars(LANG['LIB_REFRESH'], ENT_QUOTES, 'UTF-8') ?>"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-6v6h6m-5 4a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg></button>
+                <select id="library-tag-filter" class="library-tag-filter" aria-label="<?= htmlspecialchars(LANG['LIB_TAG_FILTER'], ENT_QUOTES, 'UTF-8') ?>">
+                    <option value=""><?= LANG['LIB_TAG_ALL'] ?></option>
+                </select>
             </form>
         </header>
         <p id="library-status" role="status"></p>
@@ -22,6 +25,11 @@
             <form>
                 <h2 id="library-description-title"><?= LANG['LIB_DESCRIPTION_TITLE'] ?></h2>
                 <p data-description-name></p>
+                <label for="library-tags"><?= LANG['LIB_TAGS'] ?></label>
+                <input id="library-tags" class="library-tags-input" type="text" maxlength="2000" list="library-tag-suggestions" autocomplete="off" disabled
+                    placeholder="<?= htmlspecialchars(LANG['LIB_TAGS_PLACEHOLDER'], ENT_QUOTES, 'UTF-8') ?>" aria-describedby="library-tags-help">
+                <datalist id="library-tag-suggestions"></datalist>
+                <small id="library-tags-help"><?= LANG['LIB_TAGS_HELP'] ?></small>
                 <label for="library-description-text"><?= LANG['LIB_DESCRIPTION_HELP'] ?></label>
                 <textarea id="library-description-text" rows="12" maxlength="16000" disabled></textarea>
                 <p data-description-status role="status"></p>
