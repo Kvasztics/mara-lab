@@ -327,6 +327,38 @@
           "type": "boolean"
         }
       ]
+    },
+    {
+      "name": "plantsolve_lookup",
+      "parameters": [
+        {
+          "name": "limit",
+          "value": 5,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_PLANTSOLVE_LIMIT",
+          "type": "integer",
+          "min": 1,
+          "max": 20
+        },
+        {
+          "name": "timeout",
+          "value": 30,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 120
+        },
+        {
+          "name": "connect_timeout",
+          "value": 10,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_CONNECT_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 30
+        }
+      ]
     }
   ]
 }

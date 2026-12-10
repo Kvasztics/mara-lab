@@ -1250,6 +1250,7 @@
                     <option value="search_file">search_file</option>
                     <option value="agrifood_query">agrifood_query</option>
                     <option value="openplantdb_lookup">openplantdb_lookup</option>
+                    <option value="plantsolve_lookup">plantsolve_lookup</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>
                     <option value="search_images">search_images</option>
