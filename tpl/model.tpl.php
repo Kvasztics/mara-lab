@@ -62,7 +62,7 @@
 
 
             <input type="hidden" name="id" value="<?php echo (int)($id ?? 0); ?>">
-            <input type="hidden" name="image_path" id="hidden-image-input" value="<?php echo $image; ?>">
+            <input type="hidden" name="image_path" id="hidden-image-input" value="<?= htmlspecialchars((string)($image ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
             <input
                 type="hidden"
                 id="modelinfo"

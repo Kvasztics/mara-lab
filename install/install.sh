@@ -44,10 +44,13 @@ if ((CHECK_PROVIDERS == 0)); then
 [[ ! -e $DEST && ! -L $DEST ]] || die "The destination already exists: $DEST"
 [[ ! -e /etc/nginx/sites-available/$SITE && ! -L /etc/nginx/sites-enabled/$SITE ]] || die 'The nginx site configuration already exists.'
 if command -v ss >/dev/null; then
-  [[ -z $(ss -H -ltn "sport = :$PORT") ]] || die 'The selected port is already in use.'
+  if ! PORT_LISTENERS=$(ss -H -ltn "sport = :$PORT"); then
+    die 'Cannot inspect listening TCP ports. Check iproute2 and permissions before installing.'
+  fi
+  [[ -z $PORT_LISTENERS ]] || die 'The selected port is already in use.'
 fi
 fi
-PACKAGES=(sudo nginx mariadb-server php-fpm php-cli php-mysql php-curl php-mbstring php-xml git ca-certificates curl)
+PACKAGES=(sudo iproute2 nginx mariadb-server php-fpm php-cli php-mysql php-curl php-mbstring php-xml python3 coreutils git ca-certificates curl)
 ((EXTRAS == 0)) || PACKAGES+=(ffmpeg espeak-ng)
 echo "System: Debian $VERSION_ID / $ARCH"
 echo "Destination: $DEST | port: $PORT | database: $DB"
@@ -117,7 +120,25 @@ validate_providers
 install_providers
 bash "$SOURCE/install/services.sh" www-data
 install -d -m 0755 "$DEST"
-tar -C "$SOURCE" --exclude=.git --exclude=config/config.php -cf - . | tar -C "$DEST" -xf -
+# Copy application sources, never local credentials, runtime data or generated media.
+tar -C "$SOURCE" --exclude=.git --exclude=config/config.php --exclude=.env --exclude='.env.*' \
+  --exclude=var --exclude=uploads --exclude=node_modules --exclude=vendor \
+  --exclude=__pycache__ --exclude='*.pyc' --exclude='*.log' --exclude='*.sql.gz' \
+  --exclude=maralab.sql --exclude=public/genimages --exclude=public/gensongs \
+  -cf - . | tar -C "$DEST" -xf -
+{
+  printf 'Installed at (UTC): %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  if git -c safe.directory="$SOURCE" -C "$SOURCE" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    printf 'Source commit: %s\n' "$(git -c safe.directory="$SOURCE" -C "$SOURCE" rev-parse HEAD)"
+    if [[ -n $(git -c safe.directory="$SOURCE" -C "$SOURCE" status --porcelain --untracked-files=no) ]]; then
+      echo 'Source state: includes local tracked modifications (for example an installer patch).'
+    else
+      echo 'Source state: clean tracked files.'
+    fi
+  else
+    echo 'Source commit: unavailable (source archive).'
+  fi
+} > "$DEST/install/INSTALLED_SOURCE.txt"
 printf '%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s' \
   "$ADMIN_NAME" "$ADMIN_EMAIL" "$ADMIN_PASS" "$PROVIDERS" "$DEFAULT_PROVIDER" \
   "$OLLAMA_URL" "$LLAMA_URL" "$LLAMA_BINARY" "$LLAMA_MODELS" \
@@ -128,7 +149,7 @@ chown -R root:www-data "$DEST"
 find "$DEST" -type d -exec chmod 0755 {} +
 find "$DEST" -type f -exec chmod 0644 {} +
 chmod 0640 "$DEST/config/config.php"
-install -d -o www-data -g www-data -m 0750 "$DEST/var/log" "$DEST/var/run"
+install -d -o www-data -g www-data -m 0750 "$DEST/var/log" "$DEST/var/run" "$DEST/var/cache" "$DEST/var/tmp"
 install -d -o www-data -g www-data -m 0700 "$DEST/var/cad"
 chown -R www-data:www-data "$DEST/var/cad"
 find "$DEST/var/cad" -type d -exec chmod 0700 {} +
@@ -164,4 +185,5 @@ CODE=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0
 echo "Ready: http://$(hostname).local:$PORT/auth/login"
 echo "Login: $ADMIN_EMAIL | log: $LOG"
 echo "Providers: $PROVIDERS | default: $DEFAULT_PROVIDER"
+echo 'Optional integrations (Memgine, API tokens, OpenPlantDB snapshot and document conversion) require separate setup; see install/README.md.'
 echo 'Backend installation does not download a model. Download a model for Ollama, or place a GGUF file in the configured llama.cpp model directory.'

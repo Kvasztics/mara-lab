@@ -165,7 +165,7 @@ const voiceData = <?= json_encode(
                 <input type="text"
                       id="provider_url"
                       name="provider_url"
-                      value="<?php echo $provider_url; ?>" 
+                      value="<?= htmlspecialchars((string)($provider_url ?? ($providerdata[\mara\core\App::get('system.provider', '')]['url'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
                       placeholder="<?php echo LANG['SETTINGS_PROVIDER_PH']; ?>">
               </div>
               <div class="settings-provider-fields"
@@ -178,7 +178,7 @@ const voiceData = <?= json_encode(
                   <input type="text"
                     id="llamacpp_model_dir"
                     name="llamacpp_model_dir"
-                    value="<?php echo $llamacpp_model_dir; ?>"
+                    value="<?= htmlspecialchars((string)($llamacpp_model_dir ?? ($providerdata['llamacpp']['model_dir'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
                     placeholder="<?php echo LANG['SETTINGS_MODEL_URL_PH']; ?>">
                 </div>
                 <div class="settings-field">
