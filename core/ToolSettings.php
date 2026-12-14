@@ -16,12 +16,29 @@ final class ToolSettings
         foreach ($stmt->get_result() as $row) $out[$row['tool_name']][$row['parameter_name']]=json_decode($row['value'], true, 64, JSON_THROW_ON_ERROR);
         $stmt->close(); return $out;
     }
+    /** Saved secrets never enter the editor HTML; only configured/not-configured state does. */
+    public static function forEditor(array $values): array {
+        $configured=[];
+        foreach (self::definitions() as $tool) foreach ($tool['parameters'] as $p) {
+            if (empty($p['secret'])) continue;
+            $name=$tool['name'];$key=$p['name'];
+            $configured[$name][$key]=is_string($values[$name][$key] ?? null) && $values[$name][$key]!=='';
+            unset($values[$name][$key]);
+        }
+        return ['values'=>$values,'configured_secrets'=>$configured];
+    }
     public static function validate(array $values): array {
         $out=[];
         foreach (self::definitions() as $tool) foreach ($tool['parameters'] as $p) {
             $name=$tool['name']; $key=$p['name'];
             if (!array_key_exists($key, $values[$name] ?? [])) continue;
             $v=$values[$name][$key];
+            if (!empty($p['secret'])) {
+                // Omitted/empty means keep; explicit null is the editor's deliberate clear action.
+                if ($v===null) {$out[$name][$key]=null;continue;}
+                if (!is_string($v) || strlen($v)>8000 || preg_match('/[\x00-\x1f\x7f]/',$v)) throw new \InvalidArgumentException('Invalid secret tool parameter: '.$name.'.'.$key);
+                $v=trim($v);if ($v==='') continue;
+            }
             $valid=match ($p['type']) {
                 'boolean'=>is_bool($v), 'integer'=>is_int($v),
                 'number'=>is_numeric($v) && !is_string($v) && is_finite((float)$v),

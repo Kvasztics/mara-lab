@@ -772,6 +772,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                         ]
                     );
                 }
+                ToolResponses::record($name,$toolResult,$modelId);
                 if ($name === 'update_emotional_state' && !empty($toolResult['success'])) {
                     $emotionUpdated = true;
                 }
@@ -933,6 +934,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
           'shown_results' => array_values($shownResults),
           'cad_drawings' => $cadDrawings,
           'tool_errors' => ToolFeedback::current()['errors'],
+          'tool_responses' => ToolResponses::current(),
         ];
         if ($searchStateChanged) $metrics['search_state']=$searchState;
 
@@ -999,6 +1001,7 @@ private function generateReply(int $chatId, array $model, array $input, array $t
               'library_results' => array_values($libraryResults),
               'shown_results' => array_values($shownResults),
               'cad_drawings' => $cadDrawings,
+              'tool_responses' => ToolResponses::current(),
               'voice_text' => VoiceText::clean($content),
               'memory_diagnostics' => $memoryDiagnostics
             ]
@@ -1132,6 +1135,7 @@ public function change(int $chatId): ?string
                   'library_results' => json_decode((string)($row['metrics'] ?? ''), true)['library_results'] ?? [],
                   'shown_results' => json_decode((string)($row['metrics'] ?? ''), true)['shown_results'] ?? [],
                   'cad_drawings' => json_decode((string)($row['metrics'] ?? ''), true)['cad_drawings'] ?? [],
+                  'tool_responses' => json_decode((string)($row['metrics'] ?? ''), true)['tool_responses'] ?? [],
                   'voice_text' => VoiceText::clean($message),
                   'memory_diagnostics' => json_decode((string)($row['metrics'] ?? ''), true)['memory'] ?? null
                 ]

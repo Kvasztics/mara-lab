@@ -2295,3 +2295,17 @@ document.addEventListener('click', async event => {
         if (opener?.isConnected) opener.closest('.chat-item')?.querySelector('[data-chat-menu]')?.focus();
     });
 })();
+
+// Raw tool replies are rendered by the server, independently of model text.
+document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-copy-tool-response]');
+    if (!button) return;
+    const text = button.closest('.tool-response')?.querySelector('pre')?.textContent;
+    if (typeof text !== 'string') return;
+    try {
+        await copyChatText(text);
+        button.textContent = LANG.CHAT_TOOL_COPIED;
+    } catch (_) {
+        button.textContent = LANG.CHAT_TOOL_COPY_FAILED;
+    }
+});

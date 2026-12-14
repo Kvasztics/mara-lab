@@ -5,6 +5,10 @@ namespace mara\core;
 /** Read-only transport shared by fixed-origin API integrations. */
 class JsonApiClient
 {
+    private array $rateHeaders=[];
+    /** Only public rate-limit headers, never cookies or authorization headers. */
+    public function rateHeaders(): array {return $this->rateHeaders;}
+
     public static function url(string $origin, string $path, array $query=[]): string {
         $parts=parse_url($origin);
         if (!$parts || ($parts['scheme'] ?? '')!=='https' || empty($parts['host']) ||
@@ -19,8 +23,19 @@ class JsonApiClient
     }
 
     public function get(string $origin, string $path, array $query=[], array $options=[]): array {
+        $this->rateHeaders=[];
         $url=self::url($origin,$path,$query);
         $maxBytes=max(1024,min(8*1024*1024,(int)($options['max_bytes'] ?? 2*1024*1024)));
+        $headers=['Accept: application/json'];
+        if (isset($options['bearer_token'])) {
+            $bearer=$options['bearer_token'];
+            if (!is_string($bearer) || trim($bearer)==='' || strlen($bearer)>8000 || preg_match('/[\x00-\x1f\x7f]/',$bearer)) throw new \InvalidArgumentException('Invalid API Bearer credential.');
+            $headers[]='Authorization: Bearer '.trim($bearer);
+        }
+        if (isset($options['season_id'])) {
+            if (!is_int($options['season_id']) || $options['season_id']<1) throw new \InvalidArgumentException('Invalid API season header.');
+            $headers[]='X-Season-Id: '.$options['season_id'];
+        }
         $body='';$overflow=false;
         $handle=curl_init($url);
         if ($handle===false) throw new \RuntimeException('Cannot initialize API connection.');
@@ -29,7 +44,16 @@ class JsonApiClient
             CURLOPT_TIMEOUT=>max(1,min(120,(int)($options['timeout'] ?? 30))),
             CURLOPT_CONNECTTIMEOUT=>max(1,min(30,(int)($options['connect_timeout'] ?? 10))),
             CURLOPT_ENCODING=>'', CURLOPT_USERAGENT=>'MaraLab-JsonAPI/1.0',
-            CURLOPT_HTTPHEADER=>['Accept: application/json'],
+            CURLOPT_HTTPHEADER=>$headers,
+            CURLOPT_HEADERFUNCTION=>function ($handle,string $line): int {
+                if (str_starts_with($line,'HTTP/')) $this->rateHeaders=[];
+                $split=strpos($line,':');
+                if ($split!==false) {
+                    $key=strtolower(trim(substr($line,0,$split)));
+                    if (in_array($key,['retry-after','ratelimit-limit','ratelimit-remaining','ratelimit-reset'],true)) $this->rateHeaders[$key]=substr(trim(substr($line,$split+1)),0,100);
+                }
+                return strlen($line);
+            },
             CURLOPT_WRITEFUNCTION=>static function ($handle,string $chunk) use (&$body,&$overflow,$maxBytes): int {
                 if (strlen($body)+strlen($chunk)>$maxBytes) {$overflow=true;return 0;}
                 $body.=$chunk;return strlen($chunk);

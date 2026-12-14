@@ -22,6 +22,8 @@
 
             <div class="model-message-content"><?= htmlspecialchars((string)$message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
 
+            <?= \mara\core\ToolResponses::render(is_array($tool_responses ?? null) ? $tool_responses : []) ?>
+
             <div class="message-actions">
                 <button type="button" class="message-action" data-copy-message
                         title="<?= htmlspecialchars(LANG['CHAT_COPY_MESSAGE'], ENT_QUOTES, 'UTF-8') ?>"

@@ -1251,6 +1251,8 @@
                     <option value="agrifood_query">agrifood_query</option>
                     <option value="openplantdb_lookup">openplantdb_lookup</option>
                     <option value="plantsolve_lookup">plantsolve_lookup</option>
+                    <option value="trefle_lookup">trefle_lookup</option>
+                    <option value="openfarmplanner_query">openfarmplanner_query</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>
                     <option value="search_images">search_images</option>
@@ -1270,9 +1272,13 @@
               $toolDefinitions = \mara\core\ToolSettings::definitions();
               foreach ($toolDefinitions as &$definition) foreach ($definition['parameters'] as &$parameter) {
                   $parameter['label'] = LANG[$parameter['langvalue']] ?? $parameter['name'];
+                  if (!empty($parameter['secret'])) {
+                      $parameter['saved_label'] = LANG['TOOL_SECRET_SAVED'];
+                      $parameter['clear_label'] = LANG['TOOL_SECRET_CLEAR'];
+                  }
               }
               unset($definition, $parameter);
-              $toolEditor = ['tools'=>$toolDefinitions, 'values'=>\mara\core\ToolSettings::values((int)($id ?? 0))];
+              $toolEditor = ['tools'=>$toolDefinitions] + \mara\core\ToolSettings::forEditor(\mara\core\ToolSettings::values((int)($id ?? 0)));
             ?>
             <script type="application/json" id="tool-settings-data"><?php echo json_encode($toolEditor, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR); ?></script>
             <input type="hidden" name="tool_settings" id="tool-settings-value" value="{}">

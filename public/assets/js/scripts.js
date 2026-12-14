@@ -2460,6 +2460,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 const title=document.createElement('legend');title.textContent=tool.name;panel.append(title);
                 if(!values[tool.name]) values[tool.name]={};
                 tool.parameters.forEach(p=>{
+                    if (p.secret) {
+                        const row=document.createElement('div');row.className='tool-setting-field tool-secret-field';
+                        const caption=document.createElement('label');caption.textContent=p.label;
+                        const controls=document.createElement('div');controls.className='tool-secret-controls';
+                        const input=document.createElement('input');input.type='password';input.autocomplete='new-password';
+                        input.id='tool-secret-'+tool.name+'-'+p.name.replace(/[^a-zA-Z0-9_-]/g,'-');caption.htmlFor=input.id;
+                        input.value='';
+                        if(data.configured_secrets?.[tool.name]?.[p.name]) input.placeholder=p.saved_label;
+                        const clearLabel=document.createElement('label');clearLabel.className='tool-secret-clear';
+                        const clear=document.createElement('input');clear.type='checkbox';
+                        const text=document.createElement('span');text.textContent=p.clear_label;clearLabel.append(clear,text);
+                        // Never serialize an existing saved token or replace it with an empty password field.
+                        delete values[tool.name][p.name];
+                        const updateSecret=()=>{
+                            if(input.disabled) return;
+                            clear.checked=false;
+                            if(input.value.trim()) values[tool.name][p.name]=input.value;else delete values[tool.name][p.name];sync();
+                        };
+                        input.addEventListener('input',updateSecret);input.addEventListener('change',updateSecret);
+                        clear.addEventListener('change',()=>{
+                            input.value='';input.disabled=clear.checked;
+                            if(clear.checked) values[tool.name][p.name]=null;else delete values[tool.name][p.name];sync();
+                        });
+                        controls.append(input,clearLabel);row.append(caption,controls);panel.append(row);return;
+                    }
                     const label=document.createElement('label');label.className='tool-setting-field';
                     const caption=document.createElement('span');caption.textContent=p.label;label.append(caption);
                     const input=document.createElement(Array.isArray(p.input)?'select':'input');

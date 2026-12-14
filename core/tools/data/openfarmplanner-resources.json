@@ -1,0 +1,4187 @@
+{
+  "source": "https://openfarmplanner.org/api/schema/",
+  "version": "1.348.0",
+  "checked_on": "2026-12-14",
+  "resources": {
+    "context": {
+      "list": {
+        "path": "/api/agent/context/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "project_id": {
+            "type": "integer",
+            "description": ""
+          },
+          "project_name": {
+            "type": "string",
+            "description": ""
+          },
+          "token_scope": {
+            "type": "reference",
+            "description": ""
+          }
+        }
+      }
+    },
+    "crops": {
+      "list": {
+        "path": "/api/crops/",
+        "filters": {
+          "include_deleted": {
+            "type": "boolean"
+          }
+        },
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_language_code": {
+            "type": "string",
+            "description": ""
+          },
+          "description_language_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "specific_property_profile": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_species_translations": {
+            "type": "object",
+            "description": ""
+          },
+          "crop_species_search_names": {
+            "type": "array",
+            "description": "Every name of the linked crop species (canonical, scientific, translations, synonyms, regional names) used by page search to find a crop under another name, e.g. \"Paradeiser\" for Tomate. Empty when no species is linked."
+          },
+          "variety": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Crop variety; blank or null for species-level general data"
+          },
+          "display_color_override": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Project-local variety color. Null restores the general crop color."
+          },
+          "effective_display_color": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plant family as its botanical name, e.g. \"Brassicaceae\". Must be one of the families listed by /api/plant-families/; null or \"\" clears it. Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value"
+          },
+          "light_requirement": {
+            "type": "reference",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "crop_family_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of this row's own crop_family in the request language, or null. Like crop_family itself it is the stored value; a linked Sorte resolves its family through effective_values."
+          },
+          "effective_rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Rotation break a rotation check uses: the effective rotation_break_years, otherwise the default of the effective crop_family, otherwise null. Counts calendar years without the family on the same bed in between."
+          },
+          "distance_within_row_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Distance within row in centimeters Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_v"
+          },
+          "row_spacing_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Row spacing in centimeters Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` a"
+          },
+          "sowing_depth_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Sowing depth in centimeters, the lower bound of the range. Sent without sowing_depth_max_cm it is a single depth and sets both bounds. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or emp"
+          },
+          "sowing_depth_max_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Upper bound of the sowing depth in centimeters; equal to sowing_depth_cm for one depth Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that"
+          },
+          "image_file": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier": {
+            "type": "reference",
+            "description": ""
+          },
+          "origin_type": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_rate_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Seed rate value (per m², per meter, or per plant, depending on unit)"
+          },
+          "seed_rate_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unit for seed rate (e.g. 'g/m²', 'seeds/m', 'seeds_per_plant')"
+          },
+          "cultivation_types": {
+            "type": "array",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_by_cultivation": {
+            "type": "reference",
+            "description": ""
+          },
+          "tags": {
+            "type": "array",
+            "description": "The user's own tags. Names are trimmed, list markers and duplicates dropped, and a name the project already uses takes its spelling. An empty list on a Sorte means it uses its Kultur's tags. Raw value stored on this row. On a Sorte (non-empty `variety`) linked"
+          },
+          "sowing_calculation_safety_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Safety margin for seeding calculation in percent (0-100) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in ef"
+          },
+          "seed_rate_direct_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_direct_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "sowing_calculation_safety_percent_direct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_pre_cultivation_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_pre_cultivation_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "sowing_calculation_safety_percent_pre_cultivation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_requirements": {
+            "type": "reference",
+            "description": "Preferred agent-facing seed-rate object keyed by cultivation method. Example: {\"pre_cultivation\": {\"value\": 2, \"unit\": \"seeds_per_plant\"}}. This is a rate, not the total amount to buy."
+          },
+          "thousand_kernel_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Weight of 1000 kernels in grams Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "seeding_requirement": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Total seeding requirement (g or seeds, depending on type) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in e"
+          },
+          "seeding_requirement_type": {
+            "type": "string",
+            "description": "Type of seeding requirement (e.g. 'g', 'seeds') Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from"
+          },
+          "seed_packages": {
+            "type": "array",
+            "description": ""
+          },
+          "timing_windows": {
+            "type": "array",
+            "description": "The crop's own Anzucht, Direktsaat, Pflanzung and Ernte windows. A write replaces the whole list. Project data only: never published to or synced with the crop library. A Sorte without own windows of a kind uses its Kultur's (see effective_timing_windows)."
+          },
+          "effective_timing_windows": {
+            "type": "array",
+            "description": "The windows this crop plans with: per kind its own, otherwise (for a Sorte) its general Kultur's, flagged inherited."
+          },
+          "sowing_months": {
+            "type": "array",
+            "description": "Months (1-12) of the current year that one of the effective Anzucht or Direktsaat windows overlaps; week windows are resolved in the current year."
+          },
+          "supplier_data": {
+            "type": "array",
+            "description": ""
+          },
+          "plants_per_m2": {
+            "type": "string",
+            "description": "Calculated plants per square meter from the effective spacing — a Sorte without its own spacing uses the general Kultur's (read-only)"
+          },
+          "general_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID of the general Kultur this Sorte inherits unset field values from (same project, same crop species, no variety), or null."
+          },
+          "inherited_fields": {
+            "type": "array",
+            "description": "Fields whose effective value comes from the general Kultur, not from this row."
+          },
+          "effective_values": {
+            "type": "object",
+            "description": "Effective value per inheritable field: this row's own value when set, otherwise the general Kultur's. Empty when there is no general Kultur to inherit from, in which case the raw fields already are the effective values."
+          },
+          "library_pinned_fields": {
+            "type": "array",
+            "description": "Model field names (e.g. growth_duration_days, distance_within_row_m) this linked crop keeps locally: they stay out of every library diff, pull and push. Only fields from library_pinnable_fields; a field without a value cannot be pinned, and clearing a pinned f"
+          },
+          "library_pinnable_fields": {
+            "type": "array",
+            "description": "Fields this crop may pin (empty while it is not linked to a library entry)."
+          },
+          "library_pinned_values": {
+            "type": "object",
+            "description": "The linked entry's current value per pinned field (model units), shown passively next to the local value."
+          },
+          "owned_public_crop_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "owned_public_crop_role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How the requesting user relates to the linked public entry. `contributor` means they published it themselves and can withdraw it without a reason; `moderator` means removing it is a moderation action that requires a structured reason."
+          },
+          "public_update_available": {
+            "type": "boolean",
+            "description": "Whether an undecided library update should be announced for this crop. Reads the already `select_related`ed `source_public_crop`, so the flag costs no extra query per row. The field-level preview behind it lives on the `public-update` detail endpoint and is on"
+          },
+          "public_update_rejected": {
+            "type": "boolean",
+            "description": "Whether the pending library version was explicitly declined by the user."
+          },
+          "public_publish_blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why publishing/updating the public entry from this copy is blocked, if it is."
+          },
+          "public_crop_species_pending": {
+            "type": "boolean",
+            "description": "Whether this crop's own public entry sits under an unreviewed species. True only while a moderator has not decided on the species proposal: the publication is real but provisional, which the crop detail marks with a \"proposal under review\" chip."
+          },
+          "public_change_proposal_pending": {
+            "type": "boolean",
+            "description": "Whether the user's own edit proposal for the linked entry awaits review. A moderated contributor's push becomes a proposal instead of a new version, so the crop still differs from the entry; without this flag the badge row would offer the very same push again."
+          },
+          "source_public_crop_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lifecycle status of the linked entry, so the client never needs the public endpoint (404 for anything but ``published``) to describe the link."
+          },
+          "source_public_crop_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name (Kultur, or \"Kultur (Sorte)\") of the linked entry."
+          },
+          "source_public_crop_original_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The linked entry's own original language, so a republish (see `can_republish_public_crop`) can keep it instead of guessing from the current UI language, which would mistag an entry published in a different language than the one the contributor is now browsing "
+          },
+          "can_unlink_public_crop": {
+            "type": "boolean",
+            "description": "Same predicate as the ``unlink-public-crop`` endpoint."
+          },
+          "can_republish_public_crop": {
+            "type": "boolean",
+            "description": "Same predicate as the publish guard, minus the guard's extra \"and the resolved update target is actually this entry\" narrowing: that target only comes from `find_owned_public_crop_for_update`, a write-time lookup that costs a query and has no list-safe, per-re"
+          },
+          "unlink_public_crop_blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Error code the endpoint would answer with (``crop_not_linked`` / ``crop_link_owned``)."
+          },
+          "creation_origin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_type": {
+            "type": "reference",
+            "description": "Whether this Sorte is open-pollinated or an F1 hybrid. Blank means unknown. Set on Sorten only, never inherited from the Kultur or derived from the name. * `open_pollinated` - Open-pollinated * `f1_hybrid` - F1 hybrid"
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_supplier": {
+            "type": "string",
+            "description": "Seed supplier/manufacturer (legacy field)"
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "supplier_product_url": {
+            "type": "reference",
+            "description": "Supplier product page URL"
+          },
+          "source_public_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "rejected_public_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Public-library version the user explicitly declined to take over. Only silences the update notice for exactly that version; a newer public version surfaces the notice again."
+          },
+          "is_modified_from_source": {
+            "type": "boolean",
+            "description": ""
+          },
+          "name_normalized": {
+            "type": "string",
+            "description": "Normalized name for deduplication"
+          },
+          "variety_normalized": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Normalized variety for deduplication"
+          },
+          "botanical_name": {
+            "type": "string",
+            "description": "Latin (botanical) name as the grower writes it, e.g. \"Beta vulgaris var. flavescens\"; a Sorte without its own inherits the Kultur's. Free text, not validated. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset v"
+          },
+          "legacy_crop_family": {
+            "type": "string",
+            "description": "Deprecated: original free-text crop family before the switch to the curated plant-family list. Read-only; to be removed in a later release."
+          },
+          "nutrient_demand": {
+            "type": "reference",
+            "description": "Nutrient demand level * `low` - Low * `medium` - Medium * `high` - High Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value sent for such a Sorte is stored on the general Kultur when it fill"
+          },
+          "rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Recommended crop rotation break in years before growing this crop family again Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value sent for such a Sorte is stored on the general Kultur when "
+          },
+          "cultivation_type": {
+            "type": "reference",
+            "description": "Deprecated single cultivation type (kept for compatibility) * `pre_cultivation` - Pre-cultivation * `direct_sowing` - Direct Sowing Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty)"
+          },
+          "growth_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Growth duration in days (from planting to first harvest) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in ef"
+          },
+          "harvest_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Harvest duration in days (from first to last harvest) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "annual_harvest_window": {
+            "type": "string",
+            "description": "One inclusive recurring harvest window for perennials, as MM-DD/MM-DD. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read t"
+          },
+          "first_harvest_delay_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Whole calendar years after planting before the first eligible harvest. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read t"
+          },
+          "propagation_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Propagation duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values`"
+          },
+          "germination_temperature_optimal_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_temperature_optimal_max_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_temperature_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_days_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Germination time in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and"
+          },
+          "germination_days_max": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Germination time in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and"
+          },
+          "germination_temperature_requirement": {
+            "type": "reference",
+            "description": "Seed temperature pretreatment. Blank means unknown or inherited; none is explicit. * `` - Unknown * `none` - None * `cold_stratification` - Cold stratification * `frost_treatment` - Frost treatment Raw value stored on this row. On a Sorte (non-empty `variety`)"
+          },
+          "germination_light_requirement": {
+            "type": "reference",
+            "description": "Light needed for germination, independently of growing-site light. Blank means unknown or inherited. * `` - Unknown * `none` - Light-independent * `light` - Light germinator * `dark` - Dark germinator Raw value stored on this row. On a Sorte (non-empty `variet"
+          },
+          "stratification_days_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Stratification duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "stratification_days_max": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Stratification duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "stratification_temperature_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Stratification temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `"
+          },
+          "stratification_temperature_max_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Stratification temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `"
+          },
+          "germination_types": {
+            "type": "reference",
+            "description": "Deprecated requirement list. Retained for old clients and conflicting historical data; remove only after clients migrate and conflicts are resolved. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null"
+          },
+          "germination_pretreatment": {
+            "type": "string",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "specific_properties": {
+            "type": "reference",
+            "description": "Typed values for this record, validated against its species property profile."
+          },
+          "plant_health": {
+            "type": "reference",
+            "description": "Explicit individual selections. Null inherits; {\"entries\": []} is an empty override. Legacy pests_diseases remains explanatory prose. Null inherits the general Kultur; {\"entries\": []} is an explicit empty override. Omission preserves the stored value. Legacy p"
+          },
+          "pests_diseases": {
+            "type": "string",
+            "description": "Pests and diseases to watch for, as free text (e.g. carrot fly, late blight). Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species;"
+          },
+          "water_requirement": {
+            "type": "reference",
+            "description": "Water the crop needs. Blank means unknown. * `low` - Low water need * `medium` - Medium water need * `high` - High water need Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is in"
+          },
+          "life_cycle": {
+            "type": "reference",
+            "description": "Annual, biennial or perennial. Blank means unknown. * `annual` - Annual * `biennial` - Biennial * `perennial` - Perennial Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inheri"
+          },
+          "standing_time_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Typical productive lifespan of a perennial crop, in whole years. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the val"
+          },
+          "estimated_canopy_diameter_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional suggested canopy diameter for individual plantings, in metres."
+          },
+          "winter_hardiness": {
+            "type": "reference",
+            "description": "Whether the crop survives winter outdoors. Blank means unknown. * `hardy` - Winter-hardy * `with_protection` - Hardy with winter protection * `not_hardy` - Not winter-hardy Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_specie"
+          },
+          "harvest_method": {
+            "type": "reference",
+            "description": "Yield unit for expected harvest * `per_plant` - Per Plant * `per_sqm` - Per m² Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species"
+          },
+          "expected_yield": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Expected yield amount Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and ch"
+          },
+          "default_harvest_unit": {
+            "type": "reference",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "average_harvest_piece_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional reference mass in grams per harvested piece. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "average_harvest_bunch_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional reference mass in grams per harvested bunch. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "allow_deviation_delivery_weeks": {
+            "type": "boolean",
+            "description": "Allow deviating delivery weeks"
+          },
+          "distance_within_row_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Distance within row in meters (stored in SI units)"
+          },
+          "row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Row spacing in meters (stored in SI units)"
+          },
+          "sowing_depth_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Sowing depth in meters, the lower bound of the range (stored in SI units)"
+          },
+          "sowing_depth_max_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Upper bound of the sowing depth in meters (stored in SI units); equal to sowing_depth_m for a single depth"
+          },
+          "display_color": {
+            "type": "string",
+            "description": "Display color for cultivation calendar (hex format: #RRGGBB)"
+          },
+          "selected_seed_demand_supplier": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The crop's single authoritative supplier choice: drives seed-demand calculations, offer ordering and the exported supplier name."
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_species": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional official crop species link used when publishing to the public library."
+          },
+          "source_public_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Library sync link: the public entry this crop pulls updates from and pushes changes to. Cleared by an unlink; provenance lives in derived_from_public_crop."
+          },
+          "derived_from_public_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Provenance: the public entry this crop was imported from or linked to. Kept when the library link is removed, since values taken from the library remain CC BY-SA data."
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/crops/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_language_code": {
+            "type": "string",
+            "description": ""
+          },
+          "description_language_code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "specific_property_profile": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_species_translations": {
+            "type": "object",
+            "description": ""
+          },
+          "crop_species_search_names": {
+            "type": "array",
+            "description": "Every name of the linked crop species (canonical, scientific, translations, synonyms, regional names) used by page search to find a crop under another name, e.g. \"Paradeiser\" for Tomate. Empty when no species is linked."
+          },
+          "variety": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Crop variety; blank or null for species-level general data"
+          },
+          "display_color_override": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Project-local variety color. Null restores the general crop color."
+          },
+          "effective_display_color": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Plant family as its botanical name, e.g. \"Brassicaceae\". Must be one of the families listed by /api/plant-families/; null or \"\" clears it. Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value"
+          },
+          "light_requirement": {
+            "type": "reference",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "crop_family_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of this row's own crop_family in the request language, or null. Like crop_family itself it is the stored value; a linked Sorte resolves its family through effective_values."
+          },
+          "effective_rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Rotation break a rotation check uses: the effective rotation_break_years, otherwise the default of the effective crop_family, otherwise null. Counts calendar years without the family on the same bed in between."
+          },
+          "distance_within_row_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Distance within row in centimeters Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_v"
+          },
+          "row_spacing_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Row spacing in centimeters Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` a"
+          },
+          "sowing_depth_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Sowing depth in centimeters, the lower bound of the range. Sent without sowing_depth_max_cm it is a single depth and sets both bounds. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or emp"
+          },
+          "sowing_depth_max_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Upper bound of the sowing depth in centimeters; equal to sowing_depth_cm for one depth Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that"
+          },
+          "image_file": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier": {
+            "type": "reference",
+            "description": ""
+          },
+          "origin_type": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_rate_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Seed rate value (per m², per meter, or per plant, depending on unit)"
+          },
+          "seed_rate_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Unit for seed rate (e.g. 'g/m²', 'seeds/m', 'seeds_per_plant')"
+          },
+          "cultivation_types": {
+            "type": "array",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_by_cultivation": {
+            "type": "reference",
+            "description": ""
+          },
+          "tags": {
+            "type": "array",
+            "description": "The user's own tags. Names are trimmed, list markers and duplicates dropped, and a name the project already uses takes its spelling. An empty list on a Sorte means it uses its Kultur's tags. Raw value stored on this row. On a Sorte (non-empty `variety`) linked"
+          },
+          "sowing_calculation_safety_percent": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Safety margin for seeding calculation in percent (0-100) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in ef"
+          },
+          "seed_rate_direct_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_direct_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "sowing_calculation_safety_percent_direct": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_pre_cultivation_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_rate_pre_cultivation_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "sowing_calculation_safety_percent_pre_cultivation": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "seed_requirements": {
+            "type": "reference",
+            "description": "Preferred agent-facing seed-rate object keyed by cultivation method. Example: {\"pre_cultivation\": {\"value\": 2, \"unit\": \"seeds_per_plant\"}}. This is a rate, not the total amount to buy."
+          },
+          "thousand_kernel_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Weight of 1000 kernels in grams Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "seeding_requirement": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Total seeding requirement (g or seeds, depending on type) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in e"
+          },
+          "seeding_requirement_type": {
+            "type": "string",
+            "description": "Type of seeding requirement (e.g. 'g', 'seeds') Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from"
+          },
+          "seed_packages": {
+            "type": "array",
+            "description": ""
+          },
+          "timing_windows": {
+            "type": "array",
+            "description": "The crop's own Anzucht, Direktsaat, Pflanzung and Ernte windows. A write replaces the whole list. Project data only: never published to or synced with the crop library. A Sorte without own windows of a kind uses its Kultur's (see effective_timing_windows)."
+          },
+          "effective_timing_windows": {
+            "type": "array",
+            "description": "The windows this crop plans with: per kind its own, otherwise (for a Sorte) its general Kultur's, flagged inherited."
+          },
+          "sowing_months": {
+            "type": "array",
+            "description": "Months (1-12) of the current year that one of the effective Anzucht or Direktsaat windows overlaps; week windows are resolved in the current year."
+          },
+          "supplier_data": {
+            "type": "array",
+            "description": ""
+          },
+          "plants_per_m2": {
+            "type": "string",
+            "description": "Calculated plants per square meter from the effective spacing — a Sorte without its own spacing uses the general Kultur's (read-only)"
+          },
+          "general_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "ID of the general Kultur this Sorte inherits unset field values from (same project, same crop species, no variety), or null."
+          },
+          "inherited_fields": {
+            "type": "array",
+            "description": "Fields whose effective value comes from the general Kultur, not from this row."
+          },
+          "effective_values": {
+            "type": "object",
+            "description": "Effective value per inheritable field: this row's own value when set, otherwise the general Kultur's. Empty when there is no general Kultur to inherit from, in which case the raw fields already are the effective values."
+          },
+          "library_pinned_fields": {
+            "type": "array",
+            "description": "Model field names (e.g. growth_duration_days, distance_within_row_m) this linked crop keeps locally: they stay out of every library diff, pull and push. Only fields from library_pinnable_fields; a field without a value cannot be pinned, and clearing a pinned f"
+          },
+          "library_pinnable_fields": {
+            "type": "array",
+            "description": "Fields this crop may pin (empty while it is not linked to a library entry)."
+          },
+          "library_pinned_values": {
+            "type": "object",
+            "description": "The linked entry's current value per pinned field (model units), shown passively next to the local value."
+          },
+          "owned_public_crop_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "owned_public_crop_role": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How the requesting user relates to the linked public entry. `contributor` means they published it themselves and can withdraw it without a reason; `moderator` means removing it is a moderation action that requires a structured reason."
+          },
+          "public_update_available": {
+            "type": "boolean",
+            "description": "Whether an undecided library update should be announced for this crop. Reads the already `select_related`ed `source_public_crop`, so the flag costs no extra query per row. The field-level preview behind it lives on the `public-update` detail endpoint and is on"
+          },
+          "public_update_rejected": {
+            "type": "boolean",
+            "description": "Whether the pending library version was explicitly declined by the user."
+          },
+          "public_publish_blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why publishing/updating the public entry from this copy is blocked, if it is."
+          },
+          "public_crop_species_pending": {
+            "type": "boolean",
+            "description": "Whether this crop's own public entry sits under an unreviewed species. True only while a moderator has not decided on the species proposal: the publication is real but provisional, which the crop detail marks with a \"proposal under review\" chip."
+          },
+          "public_change_proposal_pending": {
+            "type": "boolean",
+            "description": "Whether the user's own edit proposal for the linked entry awaits review. A moderated contributor's push becomes a proposal instead of a new version, so the crop still differs from the entry; without this flag the badge row would offer the very same push again."
+          },
+          "source_public_crop_status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lifecycle status of the linked entry, so the client never needs the public endpoint (404 for anything but ``published``) to describe the link."
+          },
+          "source_public_crop_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Display name (Kultur, or \"Kultur (Sorte)\") of the linked entry."
+          },
+          "source_public_crop_original_language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The linked entry's own original language, so a republish (see `can_republish_public_crop`) can keep it instead of guessing from the current UI language, which would mistag an entry published in a different language than the one the contributor is now browsing "
+          },
+          "can_unlink_public_crop": {
+            "type": "boolean",
+            "description": "Same predicate as the ``unlink-public-crop`` endpoint."
+          },
+          "can_republish_public_crop": {
+            "type": "boolean",
+            "description": "Same predicate as the publish guard, minus the guard's extra \"and the resolved update target is actually this entry\" narrowing: that target only comes from `find_owned_public_crop_for_update`, a write-time lookup that costs a query and has no list-safe, per-re"
+          },
+          "unlink_public_crop_blocked_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Error code the endpoint would answer with (``crop_not_linked`` / ``crop_link_owned``)."
+          },
+          "creation_origin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_type": {
+            "type": "reference",
+            "description": "Whether this Sorte is open-pollinated or an F1 hybrid. Blank means unknown. Set on Sorten only, never inherited from the Kultur or derived from the name. * `open_pollinated` - Open-pollinated * `f1_hybrid` - F1 hybrid"
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "seed_supplier": {
+            "type": "string",
+            "description": "Seed supplier/manufacturer (legacy field)"
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "supplier_product_url": {
+            "type": "reference",
+            "description": "Supplier product page URL"
+          },
+          "source_public_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "rejected_public_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Public-library version the user explicitly declined to take over. Only silences the update notice for exactly that version; a newer public version surfaces the notice again."
+          },
+          "is_modified_from_source": {
+            "type": "boolean",
+            "description": ""
+          },
+          "name_normalized": {
+            "type": "string",
+            "description": "Normalized name for deduplication"
+          },
+          "variety_normalized": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Normalized variety for deduplication"
+          },
+          "botanical_name": {
+            "type": "string",
+            "description": "Latin (botanical) name as the grower writes it, e.g. \"Beta vulgaris var. flavescens\"; a Sorte without its own inherits the Kultur's. Free text, not validated. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset v"
+          },
+          "legacy_crop_family": {
+            "type": "string",
+            "description": "Deprecated: original free-text crop family before the switch to the curated plant-family list. Read-only; to be removed in a later release."
+          },
+          "nutrient_demand": {
+            "type": "reference",
+            "description": "Nutrient demand level * `low` - Low * `medium` - Medium * `high` - High Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value sent for such a Sorte is stored on the general Kultur when it fill"
+          },
+          "rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Recommended crop rotation break in years before growing this crop family again Raw value stored on this row. Species-level: on a Sorte linked to a `crop_species` this field is not overridable. A value sent for such a Sorte is stored on the general Kultur when "
+          },
+          "cultivation_type": {
+            "type": "reference",
+            "description": "Deprecated single cultivation type (kept for compatibility) * `pre_cultivation` - Pre-cultivation * `direct_sowing` - Direct Sowing Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty)"
+          },
+          "growth_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Growth duration in days (from planting to first harvest) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in ef"
+          },
+          "harvest_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Harvest duration in days (from first to last harvest) Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "annual_harvest_window": {
+            "type": "string",
+            "description": "One inclusive recurring harvest window for perennials, as MM-DD/MM-DD. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read t"
+          },
+          "first_harvest_delay_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Whole calendar years after planting before the first eligible harvest. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read t"
+          },
+          "propagation_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Propagation duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values`"
+          },
+          "germination_temperature_optimal_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_temperature_optimal_max_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_temperature_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Germination temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `eff"
+          },
+          "germination_days_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Germination time in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and"
+          },
+          "germination_days_max": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Germination time in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and"
+          },
+          "germination_temperature_requirement": {
+            "type": "reference",
+            "description": "Seed temperature pretreatment. Blank means unknown or inherited; none is explicit. * `` - Unknown * `none` - None * `cold_stratification` - Cold stratification * `frost_treatment` - Frost treatment Raw value stored on this row. On a Sorte (non-empty `variety`)"
+          },
+          "germination_light_requirement": {
+            "type": "reference",
+            "description": "Light needed for germination, independently of growing-site light. Blank means unknown or inherited. * `` - Unknown * `none` - Light-independent * `light` - Light germinator * `dark` - Dark germinator Raw value stored on this row. On a Sorte (non-empty `variet"
+          },
+          "stratification_days_min": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Stratification duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "stratification_days_max": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Stratification duration in days Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_valu"
+          },
+          "stratification_temperature_min_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Stratification temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `"
+          },
+          "stratification_temperature_max_c": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Stratification temperature in degrees Celsius Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `"
+          },
+          "germination_types": {
+            "type": "reference",
+            "description": "Deprecated requirement list. Retained for old clients and conflicting historical data; remove only after clients migrate and conflicts are resolved. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null"
+          },
+          "germination_pretreatment": {
+            "type": "string",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "specific_properties": {
+            "type": "reference",
+            "description": "Typed values for this record, validated against its species property profile."
+          },
+          "plant_health": {
+            "type": "reference",
+            "description": "Explicit individual selections. Null inherits; {\"entries\": []} is an empty override. Legacy pests_diseases remains explanatory prose. Null inherits the general Kultur; {\"entries\": []} is an explicit empty override. Omission preserves the stored value. Legacy p"
+          },
+          "pests_diseases": {
+            "type": "string",
+            "description": "Pests and diseases to watch for, as free text (e.g. carrot fly, late blight). Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species;"
+          },
+          "water_requirement": {
+            "type": "reference",
+            "description": "Water the crop needs. Blank means unknown. * `low` - Low water need * `medium` - Medium water need * `high` - High water need Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is in"
+          },
+          "life_cycle": {
+            "type": "reference",
+            "description": "Annual, biennial or perennial. Blank means unknown. * `annual` - Annual * `biennial` - Biennial * `perennial` - Perennial Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inheri"
+          },
+          "standing_time_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Typical productive lifespan of a perennial crop, in whole years. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the val"
+          },
+          "estimated_canopy_diameter_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional suggested canopy diameter for individual plantings, in metres."
+          },
+          "winter_hardiness": {
+            "type": "reference",
+            "description": "Whether the crop survives winter outdoors. Blank means unknown. * `hardy` - Winter-hardy * `with_protection` - Hardy with winter protection * `not_hardy` - Not winter-hardy Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_specie"
+          },
+          "harvest_method": {
+            "type": "reference",
+            "description": "Yield unit for expected harvest * `per_plant` - Per Plant * `per_sqm` - Per m² Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species"
+          },
+          "expected_yield": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Expected yield amount Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and ch"
+          },
+          "default_harvest_unit": {
+            "type": "reference",
+            "description": "Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effect from `effective_values` and check `inherited_fields`"
+          },
+          "average_harvest_piece_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional reference mass in grams per harvested piece. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "average_harvest_bunch_weight_g": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional reference mass in grams per harvested bunch. Raw value stored on this row. On a Sorte (non-empty `variety`) linked to a `crop_species`, an unset value (null, blank or empty) is inherited from the general Kultur of that species; read the value in effec"
+          },
+          "allow_deviation_delivery_weeks": {
+            "type": "boolean",
+            "description": "Allow deviating delivery weeks"
+          },
+          "distance_within_row_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Distance within row in meters (stored in SI units)"
+          },
+          "row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Row spacing in meters (stored in SI units)"
+          },
+          "sowing_depth_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Sowing depth in meters, the lower bound of the range (stored in SI units)"
+          },
+          "sowing_depth_max_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Upper bound of the sowing depth in meters (stored in SI units); equal to sowing_depth_m for a single depth"
+          },
+          "display_color": {
+            "type": "string",
+            "description": "Display color for cultivation calendar (hex format: #RRGGBB)"
+          },
+          "selected_seed_demand_supplier": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The crop's single authoritative supplier choice: drives seed-demand calculations, offer ordering and the exported supplier name."
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_species": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional official crop species link used when publishing to the public library."
+          },
+          "source_public_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Library sync link: the public entry this crop pulls updates from and pushes changes to. Cleared by an unlink; provenance lives in derived_from_public_crop."
+          },
+          "derived_from_public_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Provenance: the public entry this crop was imported from or linked to. Kept when the library link is removed, since values taken from the library remain CC BY-SA data."
+          }
+        }
+      }
+    },
+    "beds": {
+      "list": {
+        "path": "/api/beds/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "field_name": {
+            "type": "string",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "area_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": "Overrides the field/location soil type; empty means inherited. * `sand` - Sand * `loam` - Loam * `clay` - Clay"
+          },
+          "field": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/beds/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "field_name": {
+            "type": "string",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "area_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": "Overrides the field/location soil type; empty means inherited. * `sand` - Sand * `loam` - Loam * `clay` - Clay"
+          },
+          "field": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      }
+    },
+    "fields": {
+      "list": {
+        "path": "/api/fields/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "location_name": {
+            "type": "string",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "area_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": "Overrides the location soil type; empty means inherited. * `sand` - Sand * `loam` - Loam * `clay` - Clay"
+          },
+          "cultivation_environment": {
+            "type": "reference",
+            "description": "Recorded only; no climate adjustment is derived from it. * `open_field` - Open field * `polytunnel` - Polytunnel * `greenhouse` - Greenhouse"
+          },
+          "location": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/fields/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "location_name": {
+            "type": "string",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "area_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": "Overrides the location soil type; empty means inherited. * `sand` - Sand * `loam` - Loam * `clay` - Clay"
+          },
+          "cultivation_environment": {
+            "type": "reference",
+            "description": "Recorded only; no climate adjustment is derived from it. * `open_field` - Open field * `polytunnel` - Polytunnel * `greenhouse` - Greenhouse"
+          },
+          "location": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      }
+    },
+    "locations": {
+      "list": {
+        "path": "/api/locations/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_path_spacing_cm": {
+            "type": "number",
+            "description": "Recommended path between sibling beds in centimetres."
+          },
+          "parcel_path_spacing_cm": {
+            "type": "number",
+            "description": "Recommended path between sibling parcels in centimetres."
+          },
+          "area_sqm": {
+            "type": "number",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "address": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": ""
+          },
+          "exposure": {
+            "type": "reference",
+            "description": ""
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Outer length of the location in metres (gross)."
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Outer width of the location in metres (gross)."
+          },
+          "boundary_x": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Graphical view: x of the boundary top-left corner (canvas units, not metres)."
+          },
+          "boundary_y": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Graphical view: y of the boundary top-left corner (canvas units, not metres)."
+          },
+          "snap_to_path_spacing": {
+            "type": "boolean",
+            "description": "Enable snapping while arranging areas in the graphical view."
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/locations/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_path_spacing_cm": {
+            "type": "number",
+            "description": "Recommended path between sibling beds in centimetres."
+          },
+          "parcel_path_spacing_cm": {
+            "type": "number",
+            "description": "Recommended path between sibling parcels in centimetres."
+          },
+          "area_sqm": {
+            "type": "number",
+            "description": ""
+          },
+          "effective_site_conditions": {
+            "type": "object",
+            "description": "Read-only inherited site conditions: for light_condition, soil_moisture, irrigation and soil_type the nearest explicitly set value (bed -> field -> location) with its source level, id and name; value null means not specified anywhere."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "light_condition": {
+            "type": "reference",
+            "description": "Typical light; empty means not specified here (inherited). * `sunny` - Sunny * `partial_shade` - Partial shade * `shade` - Shade"
+          },
+          "soil_moisture": {
+            "type": "reference",
+            "description": "Typical soil moisture, not irrigation; empty means inherited. * `dry` - Dry * `normal` - Normal * `moist` - Moist"
+          },
+          "irrigation": {
+            "type": "reference",
+            "description": "Whether irrigation is available (not whether it is used); empty means inherited. * `available` - Available * `unavailable` - Unavailable"
+          },
+          "soil_description": {
+            "type": "string",
+            "description": "Observed soil peculiarities, e.g. stony or compacted ground."
+          },
+          "wind_exposure": {
+            "type": "string",
+            "description": "Wind protection or exposure."
+          },
+          "water_supply": {
+            "type": "string",
+            "description": "Water supply details."
+          },
+          "name": {
+            "type": "string",
+            "description": ""
+          },
+          "address": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "soil_type": {
+            "type": "reference",
+            "description": ""
+          },
+          "exposure": {
+            "type": "reference",
+            "description": ""
+          },
+          "latitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "longitude": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "length_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Outer length of the location in metres (gross)."
+          },
+          "width_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Outer width of the location in metres (gross)."
+          },
+          "boundary_x": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Graphical view: x of the boundary top-left corner (canvas units, not metres)."
+          },
+          "boundary_y": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Graphical view: y of the boundary top-left corner (canvas units, not metres)."
+          },
+          "snap_to_path_spacing": {
+            "type": "boolean",
+            "description": "Enable snapping while arranging areas in the graphical view."
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          }
+        }
+      }
+    },
+    "planting_plans": {
+      "list": {
+        "path": "/api/planting-plans/",
+        "filters": {
+          "bed": {
+            "type": "integer"
+          },
+          "field": {
+            "type": "integer"
+          },
+          "growing_area_hierarchy": {
+            "type": "boolean"
+          },
+          "individual_location": {
+            "type": "integer"
+          },
+          "location": {
+            "type": "integer"
+          }
+        },
+        "season_header": true,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_variety": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_language_code": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_display_color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_propagation_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_cultivation_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_cultivation_types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_life_cycle": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_standing_time_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "suggested_clearing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_harvest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_loss_count": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "historical_area": {
+            "type": "boolean",
+            "description": "Whether the plan keeps its bed, parcel or site as recorded history while that area is removed from planning at the selected season's view date."
+          },
+          "parcel": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Direct parcel assignment for individual plants."
+          },
+          "parcel_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "site": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "parcel_location_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "placement_mode": {
+            "type": "reference",
+            "description": ""
+          },
+          "individual_positions": {
+            "type": "array",
+            "description": ""
+          },
+          "recommended_plant_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "recommended_within_row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "layout": {
+            "type": "reference",
+            "description": "Optional crop layout relative to its growing area; null removes the placement."
+          },
+          "layout_spacing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Effective in-row and between-row spacing in metres of a numeric row plan or rows layout (in_row_m, row_m); null otherwise."
+          },
+          "layout_recommended_spacing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Crop-derived in-row and between-row spacing before per-plan overrides."
+          },
+          "layout_location_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Location of a measured bed eligible for graphical crop layout editing."
+          },
+          "harvest_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "seasonal_harvest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Selected-season periods and recorded dates for a recurring perennial harvest."
+          },
+          "harvest_actual_occurrences": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Harvest occurrences with actual dates in the selected season."
+          },
+          "plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Compute plant count from area and the crop's effective spacing."
+          },
+          "plant_count_method": {
+            "type": "string",
+            "description": "What decides the plant count: individual (exact), rows (explicit rows) or area (estimate)."
+          },
+          "planned_row_metres": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Total planned row length in metres for a plan with explicit rows, else null."
+          },
+          "positioned_plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "pending_plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "note_attachment_count": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_layout_period": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "occupancy_end_date": {
+            "type": "string",
+            "description": ""
+          },
+          "carried_over": {
+            "type": "boolean",
+            "description": ""
+          },
+          "origin_season_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "updated_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "rotation_status": {
+            "type": "string",
+            "description": ""
+          },
+          "rotation_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "companion_findings": {
+            "type": "array",
+            "description": "Other plans on the same bed with an overlapping period whose crop is listed as a good or bad neighbour (companion planting); bad ones first. Never blocks saving."
+          },
+          "harvest_overlaps": {
+            "type": "array",
+            "description": "Allowed bed overlaps with a follow-up crop planted during the harvest phase of a previous crop (infos, never errors); one entry per affected plan, sorted by date."
+          },
+          "actual_harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day the harvest ends at the latest because a follow-up crop takes over the bed (its first day); null without such an overlap. Calculated, never stored."
+          },
+          "germination_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "site_suitability_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "expected_emergence": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "timing_window_findings": {
+            "type": "array",
+            "description": "Plan dates outside the crop's effective timing windows: kind (direct_sowing, pre_cultivation, planting), the checked date and every window of that kind. Only checked when the crop has windows of that kind. Never blocks saving."
+          },
+          "rotation_conflict_accepted": {
+            "type": "boolean",
+            "description": "Whether a crop rotation conflict is consciously accepted. Writing true records the current user and time; it is reset automatically when crop, bed or dates change."
+          },
+          "rotation_conflict_accepted_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "individual_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Exact total including unpositioned plants. Null counts the stems."
+          },
+          "estimated_canopy_diameter_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional estimated canopy diameter in metres for each plant in this plan."
+          },
+          "cultivation_type": {
+            "type": "reference",
+            "description": "Cultivation type used for this plan: direct sowing, transplanting from own propagation, or transplanting bought-in young plants * `pre_cultivation` - Pre-cultivation * `direct_sowing` - Direct Sowing * `purchased_transplant` - Transplant with bought-in plants"
+          },
+          "planting_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a date is chosen."
+          },
+          "planned_propagation_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "planned_sowing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "clearing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day the perennial planting occupies the bed."
+          },
+          "harvest_date_is_explicit": {
+            "type": "boolean",
+            "description": ""
+          },
+          "harvest_end_date_is_explicit": {
+            "type": "boolean",
+            "description": ""
+          },
+          "actual_propagation_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_sowing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_transplanting_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_harvest_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "recorded_harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of plants or seeds"
+          },
+          "area_usage_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Area in square meters used by this planting plan"
+          },
+          "row_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of planting rows in the bed for this plan; null estimates from the area."
+          },
+          "row_length_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Planned length of each row in metres."
+          },
+          "row_spacing_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Distance between the rows in metres for this plan; null uses the crop value."
+          },
+          "in_row_spacing_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Distance between plants within a row in metres for this plan; null uses the crop value."
+          },
+          "parcel_rotation_basis": {
+            "type": "reference",
+            "description": "Reference areas and last applied areas in square metres for parcel rotation."
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "rotation_conflict_accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When a crop rotation conflict was consciously accepted. Cleared automatically when the crop, bed or dates change, so the plan is checked again."
+          },
+          "crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a crop is chosen, as long as a bed is chosen instead."
+          },
+          "bed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a bed is chosen."
+          },
+          "created_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "updated_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "rotation_conflict_accepted_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "User who consciously accepted a crop rotation conflict for this plan."
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Season this planting plan is scheduled in. Nullable only until a project's first season setup runs."
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/planting-plans/{id}/",
+        "filters": {
+          "across_seasons": {
+            "type": "boolean"
+          }
+        },
+        "season_header": true,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_variety": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_display_language_code": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_display_color": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_propagation_duration_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_cultivation_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_cultivation_types": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_life_cycle": {
+            "type": "string",
+            "description": ""
+          },
+          "crop_standing_time_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "suggested_clearing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_harvest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_loss_count": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "historical_area": {
+            "type": "boolean",
+            "description": "Whether the plan keeps its bed, parcel or site as recorded history while that area is removed from planning at the selected season's view date."
+          },
+          "parcel": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Direct parcel assignment for individual plants."
+          },
+          "parcel_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "site": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "site_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "parcel_location_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "placement_mode": {
+            "type": "reference",
+            "description": ""
+          },
+          "individual_positions": {
+            "type": "array",
+            "description": ""
+          },
+          "recommended_plant_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "recommended_within_row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "layout": {
+            "type": "reference",
+            "description": "Optional crop layout relative to its growing area; null removes the placement."
+          },
+          "layout_spacing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Effective in-row and between-row spacing in metres of a numeric row plan or rows layout (in_row_m, row_m); null otherwise."
+          },
+          "layout_recommended_spacing": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Crop-derived in-row and between-row spacing before per-plan overrides."
+          },
+          "layout_location_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Location of a measured bed eligible for graphical crop layout editing."
+          },
+          "harvest_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "seasonal_harvest": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Selected-season periods and recorded dates for a recurring perennial harvest."
+          },
+          "harvest_actual_occurrences": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "Harvest occurrences with actual dates in the selected season."
+          },
+          "plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Compute plant count from area and the crop's effective spacing."
+          },
+          "plant_count_method": {
+            "type": "string",
+            "description": "What decides the plant count: individual (exact), rows (explicit rows) or area (estimate)."
+          },
+          "planned_row_metres": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Total planned row length in metres for a plan with explicit rows, else null."
+          },
+          "positioned_plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "pending_plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "note_attachment_count": {
+            "type": "integer",
+            "description": ""
+          },
+          "bed_layout_period": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "occupancy_end_date": {
+            "type": "string",
+            "description": ""
+          },
+          "carried_over": {
+            "type": "boolean",
+            "description": ""
+          },
+          "origin_season_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "updated_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "rotation_status": {
+            "type": "string",
+            "description": ""
+          },
+          "rotation_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "companion_findings": {
+            "type": "array",
+            "description": "Other plans on the same bed with an overlapping period whose crop is listed as a good or bad neighbour (companion planting); bad ones first. Never blocks saving."
+          },
+          "harvest_overlaps": {
+            "type": "array",
+            "description": "Allowed bed overlaps with a follow-up crop planted during the harvest phase of a previous crop (infos, never errors); one entry per affected plan, sorted by date."
+          },
+          "actual_harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day the harvest ends at the latest because a follow-up crop takes over the bed (its first day); null without such an overlap. Calculated, never stored."
+          },
+          "germination_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "site_suitability_findings": {
+            "type": "array",
+            "description": ""
+          },
+          "expected_emergence": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "timing_window_findings": {
+            "type": "array",
+            "description": "Plan dates outside the crop's effective timing windows: kind (direct_sowing, pre_cultivation, planting), the checked date and every window of that kind. Only checked when the crop has windows of that kind. Never blocks saving."
+          },
+          "rotation_conflict_accepted": {
+            "type": "boolean",
+            "description": "Whether a crop rotation conflict is consciously accepted. Writing true records the current user and time; it is reset automatically when crop, bed or dates change."
+          },
+          "rotation_conflict_accepted_by_user": {
+            "type": "reference",
+            "description": ""
+          },
+          "field_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "location_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop_available": {
+            "type": "boolean",
+            "description": ""
+          },
+          "bed_area_sqm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "bed_dimensions": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Recorded bed sides in metres at the plan date or season view date."
+          },
+          "previous_season_reference": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "harvest_windows_by_year": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": ""
+          },
+          "observed_first_harvest_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "record_season_ids": {
+            "type": "array",
+            "description": ""
+          },
+          "crop_row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The crop's effective distance between rows in metres, suggested for explicit rows."
+          },
+          "crop_in_row_spacing_m": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The crop's effective in-row spacing in metres, suggested for explicit rows."
+          },
+          "area_estimate_plants_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Plant count of the area estimate, i.e. of the plan without its explicit rows."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "individual_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Exact total including unpositioned plants. Null counts the stems."
+          },
+          "estimated_canopy_diameter_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional estimated canopy diameter in metres for each plant in this plan."
+          },
+          "cultivation_type": {
+            "type": "reference",
+            "description": "Cultivation type used for this plan: direct sowing, transplanting from own propagation, or transplanting bought-in young plants * `pre_cultivation` - Pre-cultivation * `direct_sowing` - Direct Sowing * `purchased_transplant` - Transplant with bought-in plants"
+          },
+          "planting_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a date is chosen."
+          },
+          "planned_propagation_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "planned_sowing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "clearing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day the perennial planting occupies the bed."
+          },
+          "harvest_date_is_explicit": {
+            "type": "boolean",
+            "description": ""
+          },
+          "harvest_end_date_is_explicit": {
+            "type": "boolean",
+            "description": ""
+          },
+          "actual_propagation_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_sowing_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_transplanting_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "actual_harvest_start_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "recorded_harvest_end_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of plants or seeds"
+          },
+          "area_usage_sqm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Area in square meters used by this planting plan"
+          },
+          "row_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of planting rows in the bed for this plan; null estimates from the area."
+          },
+          "row_length_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Planned length of each row in metres."
+          },
+          "row_spacing_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Distance between the rows in metres for this plan; null uses the crop value."
+          },
+          "in_row_spacing_m": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Distance between plants within a row in metres for this plan; null uses the crop value."
+          },
+          "parcel_rotation_basis": {
+            "type": "reference",
+            "description": "Reference areas and last applied areas in square metres for parcel rotation."
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "rotation_conflict_accepted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When a crop rotation conflict was consciously accepted. Cleared automatically when the crop, bed or dates change, so the plan is checked again."
+          },
+          "crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a crop is chosen, as long as a bed is chosen instead."
+          },
+          "bed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Optional until the plan is fully filled in — a plan can be saved as a draft before a bed is chosen."
+          },
+          "created_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "updated_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "rotation_conflict_accepted_by": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "User who consciously accepted a crop rotation conflict for this plan."
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Season this planting plan is scheduled in. Nullable only until a project's first season setup runs."
+          }
+        }
+      }
+    },
+    "tasks": {
+      "list": {
+        "path": "/api/tasks/",
+        "filters": {
+          "across_seasons": {
+            "type": "boolean"
+          },
+          "assigned_to": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "crop": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "due_date__gte": {
+            "type": "string",
+            "format": "date"
+          },
+          "due_date__lte": {
+            "type": "string",
+            "format": "date"
+          },
+          "field": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "origin": {
+            "enum": [
+              "manual",
+              "automatic",
+              "template"
+            ],
+            "type": "string",
+            "minLength": 1
+          },
+          "planting_plan": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "season": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "in_progress",
+              "completed",
+              "cancelled"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "season_header": true,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "planting_plan_name": {
+            "type": "string",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "status": {
+            "type": "reference",
+            "description": ""
+          },
+          "origin": {
+            "type": "reference",
+            "description": ""
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "calculated_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "due_date_overridden": {
+            "type": "boolean",
+            "description": ""
+          },
+          "source_key": {
+            "type": "string",
+            "description": ""
+          },
+          "occurrence_index": {
+            "type": "integer",
+            "description": ""
+          },
+          "planting_plan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "field": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "assigned_to": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "template": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/tasks/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "planting_plan_name": {
+            "type": "string",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "status": {
+            "type": "reference",
+            "description": ""
+          },
+          "origin": {
+            "type": "reference",
+            "description": ""
+          },
+          "deleted_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "calculated_due_date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "due_date_overridden": {
+            "type": "boolean",
+            "description": ""
+          },
+          "source_key": {
+            "type": "string",
+            "description": ""
+          },
+          "occurrence_index": {
+            "type": "integer",
+            "description": ""
+          },
+          "planting_plan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "season": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "field": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "assigned_to": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "template": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          }
+        }
+      }
+    },
+    "plant_families": {
+      "list": {
+        "path": "/api/plant-families/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "array",
+        "fields": {
+          "botanical_name": {
+            "type": "string",
+            "description": ""
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Family name in the request language (falls back to English, then the botanical name)."
+          },
+          "translations": {
+            "type": "object",
+            "description": "Display name per language code."
+          },
+          "default_rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Default rotation break in calendar years: the number of years without this family on the same bed in between. A family grown last in year Y may be grown again from year Y + break + 1. Empty means no default."
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/plant-families/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "botanical_name": {
+            "type": "string",
+            "description": ""
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Family name in the request language (falls back to English, then the botanical name)."
+          },
+          "translations": {
+            "type": "object",
+            "description": "Display name per language code."
+          },
+          "default_rotation_break_years": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Default rotation break in calendar years: the number of years without this family on the same bed in between. A family grown last in year Y may be grown again from year Y + break + 1. Empty means no default."
+          }
+        }
+      }
+    },
+    "suppliers": {
+      "list": {
+        "path": "/api/suppliers/",
+        "filters": {
+          "q": {
+            "type": "string"
+          }
+        },
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "name": {
+            "type": "string",
+            "description": "Supplier name"
+          },
+          "homepage_url": {
+            "type": "string",
+            "description": ""
+          },
+          "slug": {
+            "type": "string",
+            "description": ""
+          },
+          "allowed_domains": {
+            "type": "reference",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "created": {
+            "type": "boolean",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/suppliers/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "name": {
+            "type": "string",
+            "description": "Supplier name"
+          },
+          "homepage_url": {
+            "type": "string",
+            "description": ""
+          },
+          "slug": {
+            "type": "string",
+            "description": ""
+          },
+          "allowed_domains": {
+            "type": "reference",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          },
+          "created": {
+            "type": "boolean",
+            "description": ""
+          }
+        }
+      }
+    },
+    "seed_packages": {
+      "list": {
+        "path": "/api/seed-packages/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "size_value": {
+            "type": "string",
+            "description": ""
+          },
+          "size_unit": {
+            "type": "reference",
+            "description": ""
+          },
+          "evidence_text": {
+            "type": "string",
+            "description": ""
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/seed-packages/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "size_value": {
+            "type": "string",
+            "description": ""
+          },
+          "size_unit": {
+            "type": "reference",
+            "description": ""
+          },
+          "evidence_text": {
+            "type": "string",
+            "description": ""
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      }
+    },
+    "crop_companions": {
+      "list": {
+        "path": "/api/crop-companions/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "array",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "companion_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "companion_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "companion_text": {
+            "type": "string",
+            "description": ""
+          },
+          "kind": {
+            "type": "reference",
+            "description": ""
+          },
+          "reason": {
+            "type": "reference",
+            "description": ""
+          },
+          "note": {
+            "type": "string",
+            "description": ""
+          },
+          "notes": {
+            "type": "reference",
+            "description": "Companion notes by language; no fallback between languages."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/crop-companions/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "companion_crop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "companion_family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "companion_text": {
+            "type": "string",
+            "description": ""
+          },
+          "kind": {
+            "type": "reference",
+            "description": ""
+          },
+          "reason": {
+            "type": "reference",
+            "description": ""
+          },
+          "note": {
+            "type": "string",
+            "description": ""
+          },
+          "notes": {
+            "type": "reference",
+            "description": "Companion notes by language; no fallback between languages."
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      }
+    },
+    "crop_supplier_data": {
+      "list": {
+        "path": "/api/crop-supplier-data/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "supplier": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier_name": {
+            "type": "string",
+            "description": ""
+          },
+          "supplier_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier_product_name": {
+            "type": "string",
+            "description": ""
+          },
+          "supplier_product_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "seed_status": {
+            "type": "reference",
+            "description": ""
+          },
+          "seed_exemption_status": {
+            "type": "reference",
+            "description": "Manual project-specific note; does not verify approval for a farm or use. * `approved` - Approval available * `not_approved` - No approval * `not_required` - Not required * `unknown` - Unknown"
+          },
+          "packaging_sizes": {
+            "type": "reference",
+            "description": ""
+          },
+          "package_currency": {
+            "type": "string",
+            "description": "Explicit currency for the package prices on this supplier offer."
+          },
+          "germination_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "source_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/crop-supplier-data/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "supplier": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier_name": {
+            "type": "string",
+            "description": ""
+          },
+          "supplier_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "supplier_product_name": {
+            "type": "string",
+            "description": ""
+          },
+          "supplier_product_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "seed_status": {
+            "type": "reference",
+            "description": ""
+          },
+          "seed_exemption_status": {
+            "type": "reference",
+            "description": "Manual project-specific note; does not verify approval for a farm or use. * `approved` - Approval available * `not_approved` - No approval * `not_required` - Not required * `unknown` - Unknown"
+          },
+          "packaging_sizes": {
+            "type": "reference",
+            "description": ""
+          },
+          "package_currency": {
+            "type": "string",
+            "description": "Explicit currency for the package prices on this supplier offer."
+          },
+          "germination_rate": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": ""
+          },
+          "price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": ""
+          },
+          "source_url": {
+            "type": "reference",
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      }
+    },
+    "crop_task_templates": {
+      "list": {
+        "path": "/api/crop-task-templates/",
+        "filters": {},
+        "season_header": false,
+        "paginated": true,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "reference_event": {
+            "type": "reference",
+            "description": ""
+          },
+          "day_offset": {
+            "type": "integer",
+            "description": ""
+          },
+          "repeat_interval_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "repeat_until": {
+            "type": "reference",
+            "description": ""
+          },
+          "repeat_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      },
+      "detail": {
+        "path": "/api/crop-task-templates/{id}/",
+        "filters": {},
+        "season_header": false,
+        "paginated": false,
+        "response_type": "object",
+        "fields": {
+          "id": {
+            "type": "integer",
+            "description": ""
+          },
+          "project": {
+            "type": "integer",
+            "description": ""
+          },
+          "crop": {
+            "type": "integer",
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": ""
+          },
+          "description": {
+            "type": "string",
+            "description": ""
+          },
+          "reference_event": {
+            "type": "reference",
+            "description": ""
+          },
+          "day_offset": {
+            "type": "integer",
+            "description": ""
+          },
+          "repeat_interval_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "repeat_until": {
+            "type": "reference",
+            "description": ""
+          },
+          "repeat_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": ""
+          },
+          "created_at": {
+            "type": "string",
+            "description": ""
+          },
+          "updated_at": {
+            "type": "string",
+            "description": ""
+          }
+        }
+      }
+    }
+  }
+}

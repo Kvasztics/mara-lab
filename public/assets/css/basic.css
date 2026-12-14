@@ -4176,3 +4176,21 @@ img {
 .tool-feedback ul { margin: 4px 0 0; padding-left: 18px; }
 .tool-feedback li { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tool-feedback[hidden] { display: none; }
+
+/* Secret tool settings share the normal editor style without exposing saved values. */
+#tool-settings-panels .tool-secret-field > label { flex:1;font:inherit;font-size:13px;font-weight:500;color:#66717d; }
+#tool-settings-panels .tool-secret-controls { width:55%;min-width:0; }
+#tool-settings-panels .tool-secret-controls input[type="password"] { width:100%; }
+#tool-settings-panels .tool-secret-clear { display:flex;align-items:center;gap:6px;margin-top:6px;font:inherit;font-size:12px;color:#66717d; }
+#tool-settings-panels .tool-secret-clear span { flex:initial; }
+@media (max-width:600px) {
+    #tool-settings-panels .tool-secret-field > label { flex-basis:100%; }
+    #tool-settings-panels .tool-secret-controls { width:100%; }
+}
+
+.tool-responses { clear: both; margin: 12px 0; font: inherit; }
+.tool-responses summary { cursor: pointer; color: #64748b; padding: 6px 0; }
+.tool-response { margin: 8px 0; border: 1px solid #d5dbe1; border-radius: 6px; padding: 8px 12px; }
+.tool-response pre { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
+.tool-response button { font: inherit; border: 1px solid #d5dbe1; border-radius: 6px; padding: 5px 10px; background: transparent; color: inherit; cursor: pointer; }
+.tool-response-note { color: #64748b; font-size: .85em; }

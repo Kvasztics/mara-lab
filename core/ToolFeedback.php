@@ -6,6 +6,7 @@ namespace mara\core;
 final class ToolFeedback {
     private static array $state=['token'=>'','errors'=>[]];
     public static function begin(mixed $token): void {
+        ToolResponses::begin();
         self::$state=['token'=>is_string($token) && preg_match('/^[a-zA-Z0-9_-]{1,80}$/D',$token) ? $token : bin2hex(random_bytes(16)), 'errors'=>[]];
         self::write();
     }
