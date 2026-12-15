@@ -657,7 +657,8 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         )
           {
             $tools = $this->TOOL->get(
-                $model['parameters']['builtin_tools'] ?? []
+                $model['parameters']['builtin_tools'] ?? [],
+                ['model_id'=>$modelId]
             );            
           }        
 
@@ -812,6 +813,9 @@ private function generateReply(int $chatId, array $model, array $input, array $t
                 }
                 if (empty($toolResult['success'])) ToolFeedback::record($name,(string)($toolResult['error'] ?? 'Tool failed.'));
                 $toolMessageResult = $toolResult;
+                if (str_starts_with($name,'mcp_') && !empty($toolResult['success']) && is_array($toolResult['result']) && array_key_exists('structured_content',$toolResult['result'])) {
+                    $toolMessageResult['result']=McpClient::forModel($toolResult['result']);
+                }
                 if (
                     $name === 'generate_image' &&
                     !empty($toolResult['success']) &&

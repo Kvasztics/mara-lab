@@ -46,5 +46,8 @@ namespace {
     check(ToolSettings::config('trefle_lookup',['model_id'=>24])['api_token']==='','Settings stay scoped to the selected model');
     try {ToolSettings::validate(['trefle_lookup'=>['api_token'=>"bad\nkey"]]);throw new LogicException('Expected validation failure');}
     catch (InvalidArgumentException $e) {check(!str_contains($e->getMessage(),"bad\nkey"),'Validation never echoes secret');}
+    ToolSettings::save(23,['mcp_connect'=>['api_token'=>'MCP-PRIVATE-FIXTURE','url'=>'http://127.0.0.1:8091/mcp']]);
+    check(ToolSettings::config('mcp_connect',['model_id'=>23])['api_token']==='MCP-PRIVATE-FIXTURE','MCP key reaches server-side config');
+    check(!str_contains(json_encode(ToolSettings::forEditor(ToolSettings::values(23))),'MCP-PRIVATE-FIXTURE'),'MCP key does not enter editor JSON');
     echo "PASS: real ToolSettings save/config/editor with fake SQL transport, secret keep/replace/delete and model scope\n";
 }

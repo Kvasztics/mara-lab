@@ -77,8 +77,21 @@ public function registry(): ToolRegistry
  * @param array $names
  * @return array
  */
-public function get(array $names): array
+public function get(array $names,array $context=[]): array
   {
+    if (in_array('mcp_connect',$names,true)) {
+        try {
+            $modelId=(int)($context['model_id'] ?? App::get('model.id',0));
+            $client=new McpClient(ToolSettings::config('mcp_connect',['model_id'=>$modelId]));
+            $catalog=$client->catalog();
+            foreach($catalog['tools'] as $remote) {
+                $tool=new \mara\core\tools\McpRemoteTool($client,$remote,$modelId);
+                $this->registry->register($tool);$names[]=$tool->name();
+            }
+        } catch (\Throwable $error) {
+            ToolFeedback::record('mcp_connect',$error->getMessage());
+        }
+    }
     if (in_array('create_cad',$names,true)) $names[]='cad_program';
     if (array_intersect($names, ['search_file','search_images','search_web'])) $names[]='show_results';
     return $this->registry->definitions(array_values(array_unique($names)));

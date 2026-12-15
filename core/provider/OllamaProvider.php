@@ -185,6 +185,7 @@ public function chat(
         }
     }
     unset($message);
+    $messages = self::normalizeToolHistory($messages);
     $payload = [
         'model'     => $this->modelId,
         'messages' => $messages,
@@ -283,6 +284,24 @@ public function chat(
         toolCalls: $response['message']['tool_calls'] ?? [],
     );
   }
+
+    /** Ollama requires function arguments to be JSON objects, including zero-argument calls. */
+    private static function normalizeToolHistory(array $messages): array
+    {
+        foreach ($messages as &$message) {
+            if (($message['role'] ?? '') !== 'assistant' || !is_array($message['tool_calls'] ?? null)) continue;
+            foreach ($message['tool_calls'] as &$call) {
+                if (isset($call['function']) && is_array($call['function']) &&
+                    array_key_exists('arguments', $call['function']) &&
+                    $call['function']['arguments'] === []) {
+                    $call['function']['arguments'] = new \stdClass();
+                }
+            }
+            unset($call);
+        }
+        unset($message);
+        return $messages;
+    }
 
     public function models(): array
     {

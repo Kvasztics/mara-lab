@@ -439,6 +439,42 @@
           "max": 30
         }
       ]
+    },
+    {
+      "name": "mcp_connect",
+      "parameters": [
+        {
+          "name": "url",
+          "value": "http://127.0.0.1:8091/mcp",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_MCP_URL",
+          "type": "string"
+        },
+        {
+          "name": "api_token",
+          "value": "",
+          "input": "password",
+          "secret": true,
+          "langvalue": "TOOL_PARAM_MCP_TOKEN",
+          "type": "string"
+        },
+        {
+          "name": "allowed_tools",
+          "value": "stacon_catalog,stacon_energy_query",
+          "input": "input",
+          "langvalue": "TOOL_PARAM_MCP_ALLOWED",
+          "type": "string"
+        },
+        {
+          "name": "timeout",
+          "value": 30,
+          "input": "input",
+          "langvalue": "TOOL_PARAM_TIMEOUT",
+          "type": "integer",
+          "min": 1,
+          "max": 120
+        }
+      ]
     }
   ]
 }

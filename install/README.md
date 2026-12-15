@@ -157,3 +157,12 @@ retested end-to-end on the current Pi.
   converter. The installer does not install this optional Python environment.
 - Generated images, runtime logs, caches and local credentials are excluded from
   copying sources. Runtime directories are recreated with web-user permissions.
+
+## Optional MCP client
+
+Use `--with-mcp-client` for a fresh installation, or run
+`sudo bash install/mcp-client.sh` from an existing source/install tree. This adds
+the separate `/opt/mara-mcp` Python SDK environment; it does not install an MCP
+server or alter a STACON environment. Then enable `mcp_connect` for a model and
+configure its server URL, private key and explicitly allowed remote tool names.
+See [MCP_CLIENT.md](../docs/MCP_CLIENT.md) for STACON setup and current limits.

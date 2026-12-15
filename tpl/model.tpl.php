@@ -1253,6 +1253,7 @@
                     <option value="plantsolve_lookup">plantsolve_lookup</option>
                     <option value="trefle_lookup">trefle_lookup</option>
                     <option value="openfarmplanner_query">openfarmplanner_query</option>
+                    <option value="mcp_connect">mcp_connect</option>
                     <option value="search_web">search_web</option>
                     <option value="visit_webpage">visit_webpage</option>
                     <option value="search_images">search_images</option>

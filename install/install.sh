@@ -10,6 +10,7 @@ DRY=0
 EXTRAS=0
 CHECK_PROVIDERS=0
 WITH_MEMGINE=0
+WITH_MCP_CLIENT=0
 MEMGINE_URL=
 MEMGINE_KEY=
 MEMGINE_TIMEOUT=4000
@@ -18,12 +19,13 @@ while (($#)); do
     --dry-run) DRY=1; shift ;;
     --check-providers) CHECK_PROVIDERS=1; shift ;;
     --with-memgine) WITH_MEMGINE=1; shift ;;
+    --with-mcp-client) WITH_MCP_CLIENT=1; shift ;;
     --with-audio-tools) EXTRAS=1; shift ;;
     --dir|--port|--database)
       (($# >= 2)) || { echo 'Missing argument.' >&2; exit 1; }
       case "$1" in --dir) DEST=$2;; --port) PORT=$2;; --database) DB=$2;; esac
       shift 2 ;;
-    --help) echo 'Usage: sudo bash install/install.sh [--dry-run] [--check-providers] [--dir /var/www/mara-lab] [--port 8081] [--database maralab] [--with-audio-tools] [--with-memgine]'; exit 0 ;;
+    --help) echo 'Usage: sudo bash install/install.sh [--dry-run] [--check-providers] [--dir /var/www/mara-lab] [--port 8081] [--database maralab] [--with-audio-tools] [--with-memgine] [--with-mcp-client]'; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -52,6 +54,7 @@ fi
 fi
 PACKAGES=(sudo iproute2 nginx mariadb-server php-fpm php-cli php-mysql php-curl php-mbstring php-xml python3 coreutils git ca-certificates curl)
 ((EXTRAS == 0)) || PACKAGES+=(ffmpeg espeak-ng)
+((WITH_MCP_CLIENT == 0)) || PACKAGES+=(python3-venv)
 echo "System: Debian $VERSION_ID / $ARCH"
 echo "Destination: $DEST | port: $PORT | database: $DB"
 if ((WITH_MEMGINE)); then
@@ -119,6 +122,7 @@ nginx -t
 validate_providers
 install_providers
 bash "$SOURCE/install/services.sh" www-data
+if ((WITH_MCP_CLIENT)); then bash "$SOURCE/install/mcp-client.sh" --skip-packages; fi
 install -d -m 0755 "$DEST"
 # Copy application sources, never local credentials, runtime data or generated media.
 tar -C "$SOURCE" --exclude=.git --exclude=config/config.php --exclude=.env --exclude='.env.*' \
