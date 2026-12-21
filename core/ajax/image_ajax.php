@@ -152,7 +152,7 @@ final class image_ajax
 
                 if ($backend === 'qwen2') {
                     $size = $request['width'] . 'x' . $request['height'];
-                    if (!in_array($size, ['992x992', '1152x864'], true)) {
+                    if (!in_array($size, ['512x512','768x768','1024x1024','992x992','1152x864','832x1216','1216x832','1024x576','576x1024'], true)) {
                         throw new \InvalidArgumentException();
                     }
 
@@ -203,6 +203,11 @@ final class image_ajax
                 'backend' => $backend,
             ];
 
+            \mara\core\integration\ImageDiagnostics::record($userId,'start',[
+                'backend'=>$backend,'mode'=>$data['mode'] ?? 'txt2img','job_id'=>$jobId,
+                'width'=>$request['width'] ?? 0,'height'=>$request['height'] ?? 0,
+                'steps'=>$request['steps'] ?? 0,'seed'=>$request['seed'] ?? -1,
+            ]);
             session_write_close();
             @set_time_limit(630);
 
@@ -219,6 +224,10 @@ final class image_ajax
                 $mode
             );
 
+            \mara\core\integration\ImageDiagnostics::record($userId,'success',[
+                'backend'=>$backend,'job_id'=>$jobId,'count'=>count($result['images']),
+                'elapsed'=>round(microtime(true)-$started,2),
+            ]);
             $this->reply([
                 'success' => true,
                 'image' => $result['image'],
@@ -228,6 +237,7 @@ final class image_ajax
                 'seed' => $request['seed'] >= 0 ? $request['seed'] : null,
             ]);
         } catch (\InvalidArgumentException | \JsonException $error) {
+            \mara\core\integration\ImageDiagnostics::record((int)User::id(),'validation_error',['message'=>'Invalid image request (code '.(int)$error->getCode().').']);
             http_response_code(400);
             $key = match ($error->getCode()) {
                 413 => 'IMG_ERROR_IMAGE_LIMIT',
@@ -244,9 +254,12 @@ final class image_ajax
                 ]);
                 return;
             }
+            \mara\core\integration\ImageDiagnostics::record((int)User::id(),'error',[
+                'backend'=>$backend ?? '', 'job_id'=>$jobId ?? '', 'message'=>$error->getMessage(),
+            ]);
             error_log('MaraImg generation: ' . $error->getMessage());
             http_response_code(500);
-            $this->reply(['success' => false, 'error' => LANG['IMG_ERROR_SERVER']]);
+            $this->reply(['success' => false, 'error' => LANG[\mara\core\integration\ImageDiagnostics::memoryError($error->getMessage()) ? 'IMG_ERROR_MEMORY' : 'IMG_ERROR_SERVER']]);
         }
     }
 
@@ -322,6 +335,10 @@ final class image_ajax
                 'job_id' => $jobId,
                 'backend' => 'forge',
             ];
+            \mara\core\integration\ImageDiagnostics::record($userId,'start',[
+                'backend'=>'forge','mode'=>'upscale','job_id'=>$jobId,
+                'width'=>$info[0]*$scale,'height'=>$info[1]*$scale,
+            ]);
             session_write_close();
             @set_time_limit(630);
 
@@ -355,6 +372,10 @@ final class image_ajax
                 'extra-single-image'
             );
 
+            \mara\core\integration\ImageDiagnostics::record($userId,'success',[
+                'backend'=>'forge','job_id'=>$jobId,'count'=>count($result['images']),
+                'elapsed'=>round(microtime(true)-$started,2),
+            ]);
             $this->reply([
                 'success' => true,
                 'image' => $result['image'],
@@ -362,6 +383,7 @@ final class image_ajax
                 'elapsed' => round(microtime(true) - $started, 2),
             ]);
         } catch (\InvalidArgumentException | \JsonException $error) {
+            \mara\core\integration\ImageDiagnostics::record((int)User::id(),'validation_error',['message'=>'Invalid image request (code '.(int)$error->getCode().').']);
             http_response_code(400);
             $key = match ($error->getCode()) {
                 413 => 'IMG_ERROR_IMAGE_LIMIT',
@@ -371,6 +393,9 @@ final class image_ajax
             };
             $this->reply(['success' => false, 'error' => LANG[$key]]);
         } catch (\Throwable $error) {
+            \mara\core\integration\ImageDiagnostics::record((int)User::id(),'error',[
+                'backend'=>'forge', 'job_id'=>$jobId ?? '', 'message'=>$error->getMessage(),
+            ]);
             error_log('MaraImg upscale: ' . $error->getMessage());
             $busy = $error->getCode() === 409;
             http_response_code($busy ? 409 : 500);
@@ -519,6 +544,52 @@ final class image_ajax
             error_log('MaraImg metadata: ' . $error->getMessage());
             http_response_code(500);
             $this->reply(['success' => false, 'error' => LANG['IMG_ERROR_INFO']]);
+        }
+    }
+
+    public function downloadselected(array $vars = []): void
+    {
+        User::loggedIn();
+        try {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {http_response_code(405);throw new \InvalidArgumentException();}
+            $data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);
+            if(!is_array($data)||!is_string($data['csrf_token'] ?? null)||empty($_SESSION['image_csrf_token'])||!hash_equals($_SESSION['image_csrf_token'],$data['csrf_token'])) {
+                http_response_code(403);
+                header('Content-Type: application/json');$this->reply(['success'=>false,'error'=>LANG['IMG_ERROR_CSRF']]);return;
+            }
+            $userId=(int)User::id();
+            if($userId<=0||!is_array($data['names'] ?? null))throw new \InvalidArgumentException();
+            session_write_close();
+            $archive=\mara\core\integration\ImageArchive::create(DIR_ROOT.'/public/genimages/user_'.$userId,$data['names']);
+            try {
+                header('Content-Type: application/zip');
+                header('Content-Disposition: attachment; filename="mara-images.zip"');
+                header('Cache-Control: no-store');
+                header('X-Content-Type-Options: nosniff');
+                fpassthru($archive);
+            } finally {fclose($archive);}
+        } catch(\Throwable $error) {
+            if(http_response_code()<400)http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            $this->reply(['success'=>false,'error'=>LANG['IMG_BULK_DOWNLOAD_ERROR']]);
+        }
+    }
+
+    public function logs(array $vars = []): void
+    {
+        User::loggedIn();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            http_response_code(405);
+            $this->reply(['success'=>false,'error'=>LANG['IMG_ERROR_REQUEST']]);return;
+        }
+        try {
+            $events=\mara\core\integration\ImageDiagnostics::read((int)User::id());
+            $this->reply(['success'=>true,'events'=>$events]);
+        } catch (\Throwable) {
+            http_response_code(500);
+            $this->reply(['success'=>false,'error'=>LANG['IMG_LOG_ERROR']]);
         }
     }
 

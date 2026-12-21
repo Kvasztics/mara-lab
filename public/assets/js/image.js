@@ -22,29 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedImage = '';
   let preparing = false;
   let imageLoadVersion = 0;
-  const normalSizes = [...byId('image_size').options].map(option => ({
-    value: option.value,
-    text: option.text
-  }));
 
   function updateSizes() {
-    const qwenEdit = backendSelect.value === 'qwen2' &&
-      byId('img2img-mode').checked;
-    const mode = qwenEdit ? 'qwen-edit' : 'normal';
-    const select = byId('image_size');
-    if (select.dataset.sizeMode !== mode) {
-      const previous = select.value;
-      const sizes = qwenEdit
-        ? normalSizes.filter(option =>
-            ['992x992', '1152x864'].includes(option.value))
-        : normalSizes;
-      select.replaceChildren(...sizes.map(option =>
-        new Option(option.text, option.value)));
-      select.value = sizes.some(option => option.value === previous)
-        ? previous : (qwenEdit ? '992x992' : '1024x1024');
-      select.dataset.sizeMode = mode;
-    }
-    const [width, height] = select.value.split('x');
+    const [width, height] = byId('image_size').value.split('x');
     byId('width').value = width;
     byId('height').value = height;
   }
@@ -293,7 +273,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (byId(id).tagName !== 'SELECT') byId(id).value = values[id];
     });
     byId('image_size').value = values.width + 'x' + values.height;
-    byId('image_count').value = forge ? (values.image_count || '1') : '1';
+    byId('image_count').querySelector('[value="6"]').disabled = !forge;
+    byId('image_count').querySelector('[value="6"]').hidden = !forge;
+    byId('image_count').value = !forge && values.image_count === '6' ? '1' : (values.image_count || '1');
+    byId('qwen-batch-note').hidden = forge;
     byId('upscale_factor').value = values.upscale_factor || '2';
     updateRanges();
 
@@ -312,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       if (version === optionsVersion) {
         startButton.disabled = !optionsReady || generating;
-        byId('image_count').disabled = !forge || !optionsReady || generating;
+        byId('image_count').disabled = !optionsReady || generating;
         updateEditing();
       }
     }
@@ -399,11 +382,112 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('prompt').focus();
   });
 
+  const selectedGallery = new Map();
+  let bulkBusy = false;
+  const galleryItems = new Map();
+  function updateSelection() {
+    const count = selectedGallery.size;
+    ['gallery-delete-selected','gallery-download-selected'].forEach(id => {
+      byId(id).hidden = count === 0;
+      byId(id).disabled = bulkBusy;
+    });
+    byId('gallery-selection-count').textContent = count
+      ? texts.IMG_SELECTED_COUNT.replace('{count}', count) : '';
+    byId('gallery-refresh').disabled = bulkBusy;
+    const allSelected = galleryItems.size > 0 && [...galleryItems.keys()].every(name => selectedGallery.has(name));
+    const allButton = byId('gallery-select-all');
+    allButton.disabled = bulkBusy || galleryItems.size === 0;
+    allButton.textContent = allSelected ? texts.IMG_DESELECT_ALL : texts.IMG_SELECT_ALL;
+    allButton.setAttribute('aria-pressed', String(allSelected));
+    document.querySelectorAll('.gallery-select').forEach(button => {
+      const checked = selectedGallery.has(button.dataset.name);
+      button.setAttribute('aria-pressed', String(checked));
+      button.textContent = checked ? '☑' : '☐';
+      button.closest('.gallery-card').classList.toggle('is-selected', checked);
+      button.disabled = bulkBusy;
+    });
+    document.querySelectorAll('.image-delete').forEach(button => {button.disabled = bulkBusy;});
+  }
+  function forgetImage(name, url) {
+    selectedGallery.delete(name);
+    galleryItems.delete(name);
+    document.querySelectorAll('[data-image-url]').forEach(element => {
+      if (element.dataset.imageUrl === url) element.remove();
+    });
+    if (byId('result-image').getAttribute('src') === url) clearImage();
+    updateSelection();
+  }
+  byId('gallery-select-all').addEventListener('click', () => {
+    if (bulkBusy || !galleryItems.size) return;
+    const allSelected = [...galleryItems.keys()].every(name => selectedGallery.has(name));
+    if (allSelected) selectedGallery.clear();
+    else for (const [name,url] of galleryItems) selectedGallery.set(name,url);
+    updateSelection();
+  });
+  const csrf = () => document.querySelector('meta[name="csrf-token"]').content;
+  byId('gallery-delete-selected').addEventListener('click', () => {
+    if (bulkBusy || !selectedGallery.size) return;
+    const items = [...selectedGallery];
+    _confirm(texts.IMG_BULK_CONFIRM.replace('{count}', items.length), async () => {
+      modalClose('modal_pconfirm');
+      bulkBusy = true; updateSelection();
+      let deleted = 0, failed = 0;
+      try {
+        for (const [name,url] of items) {
+          try {
+            await request('/deleteimage', {method:'POST', headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({csrf_token:csrf(),name})});
+            forgetImage(name,url); deleted++;
+          } catch {failed++;}
+        }
+        message(byId('gallery-status'),texts.IMG_BULK_DONE.replace('{done}',deleted).replace('{failed}',failed),failed>0);
+      } finally {bulkBusy = false; updateSelection();}
+    });
+  });
+  byId('gallery-download-selected').addEventListener('click', async () => {
+    if (bulkBusy || !selectedGallery.size) return;
+    bulkBusy = true; updateSelection();
+    try {
+      const response = await fetch(api+'/downloadselected', {method:'POST',credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+        body:JSON.stringify({csrf_token:csrf(),names:[...selectedGallery.keys()]})});
+      if (!response.ok || !(response.headers.get('Content-Type') || '').includes('application/zip')) {
+        throw new Error(texts.IMG_BULK_DOWNLOAD_ERROR);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href=url;link.download='mara-images.zip';
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    } catch (error) {message(byId('gallery-status'),error.message,true);}
+    finally {bulkBusy = false; updateSelection();}
+  });
+  async function refreshImageLog() {
+    const button = byId('image-log-refresh');button.disabled=true;
+    try {
+      const data=await request('/logs');
+      byId('image-log-content').textContent=data.events.map(event => JSON.stringify(event)).join('\n');
+      message(byId('image-log-status'),data.events.length ? '' : texts.IMG_LOG_EMPTY);
+    } catch(error) {message(byId('image-log-status'),texts.IMG_LOG_ERROR,true);}
+    finally {button.disabled=false;}
+  }
+  byId('image-log-refresh').addEventListener('click',refreshImageLog);
+
   function galleryCard(item) {
     const card = document.createElement('div');
     card.className = 'gallery-card';
     card.dataset.imageUrl = item.image;
     card.append(imageButton(item.image, item.name, 'gallery-image'));
+    const select = document.createElement('button');
+    select.type='button';select.className='gallery-select';select.dataset.name=item.name;
+    select.title=texts.IMG_SELECT;select.setAttribute('aria-label',texts.IMG_SELECT+' '+item.name);
+    select.addEventListener('click', () => {
+      if (bulkBusy) return;
+      if (selectedGallery.has(item.name)) selectedGallery.delete(item.name);
+      else selectedGallery.set(item.name,item.image);
+      updateSelection();
+    });
+    card.append(select);
+
 
     const info = document.createElement('button');
     info.type = 'button';
@@ -444,13 +528,7 @@ document.addEventListener('DOMContentLoaded', () => {
           })
         });
 
-        document.querySelectorAll('[data-image-url]').forEach(element => {
-          if (element.dataset.imageUrl === item.image) element.remove();
-        });
-
-        if (byId('result-image').getAttribute('src') === item.image) {
-          clearImage();
-        }
+        forgetImage(item.name,item.image);
 
         message(galleryStatus, byId('gallery').children.length
           ? texts.IMG_DELETED : texts.IMG_GALLERY_EMPTY
@@ -468,13 +546,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function refreshGallery() {
+    if (bulkBusy) return;
     const galleryStatus = byId('gallery-status');
     const button = byId('gallery-refresh');
     button.disabled = true;
     message(galleryStatus, '');
     try {
       const data = await request('/gallery');
+      galleryItems.clear();
+      for (const item of data.images) galleryItems.set(item.name,item.image);
+      const names = new Set(data.images.map(item=>item.name));
+      for (const name of selectedGallery.keys()) if (!names.has(name)) selectedGallery.delete(name);
       byId('gallery').replaceChildren(...data.images.map(galleryCard));
+      updateSelection();
       if (!data.images.length) {
         message(galleryStatus, texts.IMG_GALLERY_EMPTY);
       }
@@ -560,8 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
       width: Number(byId('width').value),
       height: Number(byId('height').value),
       seed: Number(byId('seed').value),
-      image_count: backendSelect.value === 'forge'
-        ? Number(byId('image_count').value) : 1,
+      image_count: Number(byId('image_count').value),
       sampler: byId('sampler_name').value
     };
 
@@ -608,7 +691,7 @@ document.addEventListener('DOMContentLoaded', () => {
         preparing = false;
         backendSelect.disabled = false;
         startButton.disabled = !optionsReady;
-        byId('image_count').disabled = backendSelect.value !== 'forge' || !optionsReady;
+        byId('image_count').disabled = !optionsReady;
         updateEditing();
       }
     }
@@ -630,6 +713,9 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('imgContainer').setAttribute('aria-busy', 'true');
     const started = performance.now();
     let progressError = '';
+    let batchIndex = 0;
+    const batchCount = payload.backend === 'qwen2' && !upscaling ? payload.image_count : 1;
+    let batchCompleted = 0;
     const updateTime = () => {
       if (stopping) {
         message(status, texts.IMG_STOPPING);
@@ -637,7 +723,7 @@ document.addEventListener('DOMContentLoaded', () => {
         message(status, progressError, true);
       } else {
         message(status,
-          `${upscaling ? texts.IMG_UPSCALING : texts.IMG_BUSY} ${Math.floor((performance.now() - started) / 1000)} ${texts.IMG_SECONDS}`
+          `${upscaling ? texts.IMG_UPSCALING : texts.IMG_BUSY} ${Math.floor((performance.now() - started) / 1000)} ${texts.IMG_SECONDS}` + (batchCount > 1 ? ' · ' + texts.IMG_BATCH_PROGRESS.replace('{current}',batchIndex+1).replace('{total}',batchCount) : '')
         );
       }
     };
@@ -654,7 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
         progressError = '';
         if (data.active && typeof data.progress === 'number') {
           lastProgress = Math.max(lastProgress,
-            Math.min(99, Math.floor(data.progress * 100))
+            Math.min(99, Math.floor((batchIndex + data.progress) / batchCount * 100))
           );
           byId('image-progress').value = lastProgress;
           byId('image-progress-value').textContent = lastProgress + '%';
@@ -671,11 +757,29 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!upscaling) progressTimer = setTimeout(pollProgress, 1200);
 
     try {
-      const data = await request(upscaling ? '/upscale' : '/generate', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
-      });
+      let data;
+      const allImages = [];
+      for (batchIndex=0; batchIndex<batchCount; batchIndex++) {
+        const part = {...payload};
+        if (payload.backend === 'qwen2' && !upscaling) {
+          part.image_count=1;
+          // Increment an explicit seed; -1 remains independently random for each image.
+          if (part.seed >= 0) part.seed=(part.seed+batchIndex)%2147483648;
+        }
+        data = await request(upscaling ? '/upscale' : '/generate', {
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(part)
+        });
+        const ready=(Array.isArray(data.images) ? data.images : [data.image]).filter(Boolean);
+        allImages.push(...ready);batchCompleted+=ready.length;
+        if (batchCount>1) {
+          if (ready.length) showImage(ready[0]);
+          byId('batchGallery').prepend(...ready.map(url=>imageButton(url,prompt)));
+        }
+        if (data.cancelled) break;
+      }
+      data.images=allImages;
+      data.elapsed=((performance.now()-started)/1000).toFixed(2);
+      if (batchCount>1) data.seed=payload.seed >= 0 ? payload.seed : null;
       clearInterval(timer);
       const images = (Array.isArray(data.images)
         ? data.images : [data.image]
@@ -684,9 +788,11 @@ document.addEventListener('DOMContentLoaded', () => {
         showImage(images[0]);
         if (!upscaling) byId('generated_seed').value = data.seed ?? '';
       }
+      if (batchCount===1) {
       byId('batchGallery').prepend(
         ...images.map(url => imageButton(url, upscaling ? texts.IMG_UPSCALE_READY : prompt))
       );
+      }
       while (byId('batchGallery').children.length > 20) {
         byId('batchGallery').lastElementChild.remove();
       }
@@ -699,7 +805,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (error) {
       clearInterval(timer);
-      message(status, error.message, true);
+      message(status, error.message + (batchCount>1 && batchCompleted ? ' ' + texts.IMG_BATCH_PARTIAL.replace('{count}',batchCompleted) : ''), true);
     } finally {
       clearInterval(timer);
       activeJob = null;
@@ -711,7 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
       startButton.classList.remove('is-stopping');
       backendSelect.disabled = false;
       startButton.disabled = !optionsReady;
-      byId('image_count').disabled = backendSelect.value !== 'forge' || !optionsReady;
+      byId('image_count').disabled = !optionsReady;
       byId('imgContainer').setAttribute('aria-busy', 'false');
     }
   }
@@ -725,6 +831,7 @@ document.addEventListener('DOMContentLoaded', () => {
         panel.hidden = panel.id !== 'tab-' + tab.dataset.tab;
       });
       if (tab.dataset.tab === 'gallery') refreshGallery();
+      if (tab.dataset.tab === 'settings') refreshImageLog();
     });
   });
 

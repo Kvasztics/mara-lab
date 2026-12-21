@@ -5,6 +5,7 @@ $escape = static fn(string $value): string =>
 $imageTexts = [];
 foreach ([
     'IMG_INFO', 'IMG_INFO_LOADING', 'IMG_INFO_EMPTY',
+    'IMG_LOG_TITLE', 'IMG_LOG_NOTE', 'IMG_LOG_REFRESH', 'IMG_LOG_EMPTY', 'IMG_LOG_ERROR', 'IMG_ERROR_MEMORY', 'IMG_SELECT', 'IMG_BULK_DELETE', 'IMG_BULK_DOWNLOAD', 'IMG_BULK_CONFIRM', 'IMG_SELECTED_COUNT', 'IMG_BULK_DONE', 'IMG_BULK_DOWNLOAD_ERROR', 'IMG_BATCH_PROGRESS', 'IMG_BATCH_NOTE', 'IMG_BATCH_PARTIAL', 'IMG_SELECT_ALL', 'IMG_DESELECT_ALL',
     'IMG_ERROR_INFO', 'IMG_USE_PROMPT', 'IMG_INFO_PARAMETERS',
 ] as $key) {
     $imageTexts[$key] = LANG[$key];
@@ -130,19 +131,20 @@ foreach ([
               <option value="4">4</option>
               <option value="6">6</option>
             </select>
+            <small id="qwen-batch-note"><?= $escape(LANG['IMG_BATCH_NOTE']) ?></small>
           </div>
           <div class="form-group">
             <label for="image_size"><?= $escape(LANG['IMG_IMAGE_SIZE']) ?></label>
             <select id="image_size" name="image_size">
-              <option value="512x512">512 × 512</option>
-              <option value="768x768">768 × 768</option>
-              <option value="1024x1024" selected>1024 × 1024</option>
-              <option value="992x992">992 × 992</option>
-              <option value="1152x864">1152 × 864</option>
-              <option value="832x1216">832 × 1216</option>
-              <option value="1216x832">1216 × 832</option>
-              <option value="1024x576">1024 × 576</option>
-              <option value="576x1024">576 × 1024</option>
+              <option value="512x512">512 × 512 (1:1)</option>
+              <option value="768x768">768 × 768 (1:1)</option>
+              <option value="1024x1024" selected>1024 × 1024 (1:1)</option>
+              <option value="992x992">992 × 992 (1:1)</option>
+              <option value="1152x864">1152 × 864 (4:3)</option>
+              <option value="832x1216">832 × 1216 (13:19)</option>
+              <option value="1216x832">1216 × 832 (19:13)</option>
+              <option value="1024x576">1024 × 576 (16:9)</option>
+              <option value="576x1024">576 × 1024 (9:16)</option>
             </select>
             <input type="hidden" id="width" name="width" value="1024">
             <input type="hidden" id="height" name="height" value="1024">
@@ -243,15 +245,29 @@ foreach ([
         </div>
       <?php endforeach; ?>
 
+      <section class="image-log-card">
+        <h2><?= $escape(LANG['IMG_LOG_TITLE']) ?></h2>
+        <p><?= $escape(LANG['IMG_LOG_NOTE']) ?></p>
+        <button type="button" class="image-button" id="image-log-refresh"><?= $escape(LANG['IMG_LOG_REFRESH']) ?></button>
+        <p id="image-log-status" role="status" aria-live="polite"></p>
+        <pre id="image-log-content" tabindex="0"></pre>
+      </section>
+
       <?php if (!\mara\core\User::isAdmin()): ?>
         <p><?= $escape(LANG['IMG_SERVER_ADMIN_ONLY']) ?></p>
       <?php endif; ?>
     </section>
 
     <section id="tab-gallery" class="settings-tab-panel" hidden>
+      <div class="image-gallery-actions">
       <button type="button" class="image-button" id="gallery-refresh">
         <?= $escape(LANG['IMG_REFRESH']) ?>
       </button>
+        <button type="button" class="image-button" id="gallery-select-all" aria-pressed="false" disabled><?= $escape(LANG['IMG_SELECT_ALL']) ?></button>
+        <button type="button" class="image-button image-danger" id="gallery-delete-selected" hidden><?= $escape(LANG['IMG_BULK_DELETE']) ?></button>
+        <button type="button" class="image-button" id="gallery-download-selected" hidden><?= $escape(LANG['IMG_BULK_DOWNLOAD']) ?></button>
+        <span id="gallery-selection-count" aria-live="polite"></span>
+      </div>
       <p id="gallery-status" role="status" aria-live="polite"></p>
       <div id="gallery" class="main-gallery-grid"></div>
     </section>

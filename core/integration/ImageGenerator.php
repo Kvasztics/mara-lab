@@ -108,7 +108,9 @@ final class ImageGenerator
             } else {
                 $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 if ($httpCode < 200 || $httpCode >= 300) {
-                    throw new \RuntimeException('Image generation HTTP error: ' . $httpCode);
+                    $detail=ImageDiagnostics::backendDetail((string)$response);
+                    ImageDiagnostics::record($userId,'backend_error',['backend'=>$backend,'job_id'=>$jobId,'http_status'=>$httpCode,'message'=>$detail]);
+                    throw new \RuntimeException('Image generation HTTP error: ' . $httpCode . ($detail!=='' ? '; '.$detail : ''));
                 }
             }
         } finally {
