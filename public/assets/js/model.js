@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () =>
     const modelinfo = document.getElementById('modelinfo');
     const mmproj = document.getElementById('model-mmproj');
     const mmprojField = document.getElementById('model-mmproj-field');
+    const remoteInput = document.getElementById('remote-model-id');
 
     if (!provider || !baseModel || !modelinfo)
       {
@@ -139,7 +140,14 @@ document.addEventListener('DOMContentLoaded', () =>
 
     const loadModels = async (selectedProvider, previousProvider) =>
       {
-        const previousValue = baseModel.value;
+        const previousValue = selectedProvider === previousProvider
+          ? baseModel.value : (selectedProvider === 'openai' ? remoteInput?.value.trim() || '' : '');
+        ++modelInfoRequest;
+        if (selectedProvider === 'openai' && selectedProvider !== previousProvider) {
+            baseModel.replaceChildren();
+            if (previousValue) baseModel.add(new Option(previousValue, previousValue));
+        }
+        if (selectedProvider === 'openai') renderModelInfo({capabilities_known: false});
 
         provider.disabled = true;
         baseModel.disabled = true;
@@ -160,11 +168,16 @@ document.addEventListener('DOMContentLoaded', () =>
 
             if (!result.success || !Array.isArray(result.models))
               {
+                if (selectedProvider === 'openai') {
+                    await loadModelInfo();return;
+                }
                 provider.value = previousProvider;
                 return;
               }
 
             baseModel.replaceChildren();
+
+            if (selectedProvider === 'openai' && previousValue && !result.models.includes(previousValue)) result.models.unshift(previousValue);
 
             result.models.forEach((model) =>
               {
@@ -189,16 +202,18 @@ document.addEventListener('DOMContentLoaded', () =>
                 mmproj.value = selected;
             }
 
+            if (selectedProvider === 'openai' && remoteInput) remoteInput.value = baseModel.value;
             provider.dataset.previousValue = selectedProvider;
             await loadModelInfo();
           }
         catch (error)
           {
             console.error('Provider model list error:', error);
-            provider.value = previousProvider;
+            if (selectedProvider !== 'openai') provider.value = previousProvider;
           }
         finally
           {
+            if (provider.value === 'openai') provider.dataset.previousValue = 'openai';
             if (mmprojField) mmprojField.hidden = provider.value !== 'llamacpp';
             updateProviderControls();
             provider.disabled = false;
@@ -214,6 +229,8 @@ document.addEventListener('DOMContentLoaded', () =>
     const samplingFields = document.querySelectorAll('[data-llamacpp-sampler]');
     const updateProviderControls = () => {
       const supported = provider.value === 'llamacpp';
+      const remote = document.getElementById('remote-model-field');
+      if (remote) remote.hidden = provider.value !== 'openai';
       samplingFields.forEach(field => {
         field.hidden = !supported;
         field.querySelectorAll('input').forEach(input => { input.disabled = !supported; });
@@ -240,6 +257,23 @@ document.addEventListener('DOMContentLoaded', () =>
         await loadModels(selectedProvider, previousProvider);
       });
 
+    const applyRemoteModel = () => {
+      if (provider.value !== 'openai' || !remoteInput?.value.trim()) return;
+      const value=remoteInput.value.trim();
+      if (![...baseModel.options].some(option=>option.value===value)) baseModel.add(new Option(value,value));
+      baseModel.value=value;
+      loadModelInfo();
+    };
+    document.getElementById('remote-model-apply')?.addEventListener('click',applyRemoteModel);
+    remoteInput?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();applyRemoteModel();}});
+    baseModel.closest('form')?.addEventListener('submit',()=>{
+      if (provider.value==='openai' && remoteInput?.value.trim()) {
+        const value=remoteInput.value.trim();
+        if (![...baseModel.options].some(option=>option.value===value)) baseModel.add(new Option(value,value));
+        baseModel.value=value;
+      }
+    });
+    baseModel.addEventListener('change',()=>{if(provider.value==='openai' && remoteInput)remoteInput.value=baseModel.value;});
     baseModel.addEventListener('change', loadModelInfo);
     mmproj?.addEventListener('change', loadModelInfo);
 

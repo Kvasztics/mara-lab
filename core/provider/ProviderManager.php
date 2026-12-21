@@ -50,9 +50,9 @@ final class ProviderManager
               return $this->activationFailed('A modell providere ('.$providerName.') nincs engedélyezve a system.providers beállításban, vagy nincs a támogatott PROVIDERS listában.');
           }
           $multiProvider = (bool)App::get('system.multi_provider', false);
-          if (!$multiProvider) {
+          if (!$multiProvider && $providerName !== 'openai') {
               foreach ($enabledProviders as $name) {
-                  if ($name === $providerName) continue;
+                  if ($name === $providerName || $name === 'openai') continue;
                   $stage = 'A másik provider ellenőrzése/leállítása ('.$name.')';
                   $provider = $this->getProvider($name);
                   if ($provider->isAvailable() && !$provider->stop()) {
@@ -71,6 +71,7 @@ final class ProviderManager
           return true;
       } catch (\Throwable $error) {
           error_log('Mara model activation exception: '.$error->getMessage());
+          if (($providerName ?? '') === 'openai') return $this->activationFailed($error->getMessage());
           return $this->activationFailed($stage.' közben szerverhiba történt. A részletek a PHP szervernaplóban találhatók.');
       }
   }
@@ -99,6 +100,7 @@ final class ProviderManager
       return match ($provider) {
           'ollama'   => $this->getOllamaModelOptions($activeModel),
           'llamacpp' => $this->getLlamaCppModelOptions(),
+          'openai' => array_slice(array_column($this->getProvider('openai')->models(), 'name'),0,1000),
           default    => throw new \RuntimeException(
               'Model listing is not implemented for this provider.'
           )
@@ -138,6 +140,7 @@ final class ProviderManager
               $activeModel
           ),
           'llamacpp' => $this->getLlamaCppModelInfo($baseModel),
+          'openai' => $this->getProvider('openai')->capabilities($baseModel),
           default => throw new \RuntimeException(
               'Model metadata is not implemented for this provider.'
           )
@@ -335,7 +338,7 @@ final class ProviderManager
       $configured = App::get('system.providers', '');
 
       if (!is_string($configured) || trim($configured) === '') {
-          return [];
+          return ['openai'];
       }
 
       $providers = array_map(
@@ -344,7 +347,7 @@ final class ProviderManager
       );
 
       return array_values(
-          array_intersect($providers, PROVIDERS)
+          array_intersect(array_unique(array_merge($providers,['openai'])), OpenAICompatibleProvider::supported())
       );
   }    
 }

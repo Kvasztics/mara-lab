@@ -51,25 +51,31 @@ $metrics = $metrics ?? [];
     </strong>
 </div>
 
-<div class="test-row">
-    <span><?php echo LANG['MODEL_GENERATION']; ?></span>
-    <strong>
-        <?php echo number_format(
-            (float)($metrics['generation'] ?? 0),
-            2
-        ); ?> s
-    </strong>
+<?php if (!empty($metrics['external_api'])): ?>
+<div class="test-row" title="<?= htmlspecialchars(LANG['MODEL_API_TIMING_HELP'], ENT_QUOTES, 'UTF-8') ?>">
+    <span><?= LANG['MODEL_API_RESPONSE_TIME'] ?></span>
+    <strong><?= isset($metrics['api_elapsed']) ? number_format((float)$metrics['api_elapsed'], 2).' s' : '—' ?></strong>
 </div>
-
-<div class="test-row">
-    <span><?php echo LANG['MODEL_SPEED']; ?></span>
-    <strong>
-        <?php echo number_format(
-            (float)($metrics['speed'] ?? 0),
-            1
-        ); ?> tok/s
-    </strong>
+<?php if (isset($metrics['api_first_text'])): ?>
+<div class="test-row" title="<?= htmlspecialchars(LANG['MODEL_API_FIRST_TEXT_HELP'], ENT_QUOTES, 'UTF-8') ?>">
+    <span><?= LANG['MODEL_API_FIRST_TEXT'] ?></span>
+    <strong><?= number_format((float)$metrics['api_first_text'], 2) ?> s</strong>
 </div>
+<?php endif; ?>
+<div class="test-row" title="<?= htmlspecialchars(LANG['MODEL_API_SPEED_HELP'], ENT_QUOTES, 'UTF-8') ?>">
+    <span><?= LANG['MODEL_API_AVERAGE_SPEED'] ?></span>
+    <strong><?= isset($metrics['speed']) ? number_format((float)$metrics['speed'], 1).' tok/s' : '—' ?></strong>
+</div>
+<?php else: ?>
+<div class="test-row">
+    <span><?= LANG['MODEL_GENERATION'] ?></span>
+    <strong><?= number_format((float)($metrics['generation'] ?? 0), 2) ?> s</strong>
+</div>
+<div class="test-row">
+    <span><?= LANG['MODEL_SPEED'] ?></span>
+    <strong><?= number_format((float)($metrics['speed'] ?? 0), 1) ?> tok/s</strong>
+</div>
+<?php endif; ?>
 <?php if (is_array($metrics['memory'] ?? null)):
     $memory = $metrics['memory'];
     $escapeMemory = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');

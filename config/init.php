@@ -50,6 +50,7 @@ App::init([
     'provider' => [
         'llamacpp' => $settings->values('llamacpp'),
         'ollama'   => $settings->values('ollama'),
+        'openai'   => $settings->values('openai'),
     ],
 
     'tts' => [

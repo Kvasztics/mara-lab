@@ -80,6 +80,18 @@ final class Settings
         $stmt->bind_param('sss', $value, $group, $key);
         return $stmt->execute();
       }
+    public function saveExternalApi(array $values): void
+    {
+        $current=$this->values('openai');
+        $key=$values['api_key'] ?? '';
+        if(!is_string($key))throw new \InvalidArgumentException('Invalid API key.');
+        if($key==='')$key=($values['clear_key'] ?? '')==='1'?'':($current['api_key'] ?? '');
+        $config=\mara\core\provider\OpenAICompatibleProvider::validateConfig([
+            'url'=>$values['url'] ?? '', 'api_key'=>$key, 'timeout'=>$values['timeout'] ?? 180,
+        ]);
+        $this->saveGroupValues('openai',array_map('strval',$config));
+    }
+
     public function saveReaderValues(array $values): void
     {
         $this->saveGroupValues('reader', $values);
@@ -154,12 +166,12 @@ final class Settings
     public function getProviders(string $selected): string 
       {
         $html      = '';
-        $providers = explode(",", App::get('system.providers', 'ollama'));
+        $providers = array_intersect($this->getProviderNames(), \mara\core\provider\OpenAICompatibleProvider::supported());
         foreach ($providers as $provider) 
           {
             if ($selected == $provider) {$data['selected'] = ' selected';} else {$data['selected'] = '';} 
             $data['value'] = $provider;
-            $data['title'] = $provider;
+            $data['title'] = $provider === 'openai' ? LANG['EXTERNAL_PROVIDER'] : $provider;
             $T    = new Template(DIR_TPL.'/option.tpl.php', $data);
             $html.= $T->fetch();
           }
@@ -173,15 +185,14 @@ final class Settings
     public function getProviderNames(): array
       {
         $providers = App::get('system.providers', '');
+        $providers = is_string($providers) ? $providers.',openai' : 'openai';
         if (!is_string($providers) || trim($providers) === '') 
           {
             return [];
           }
-        return array_values(
-            array_filter(
-                array_map('trim', explode(',', $providers))
-            )
-        );
+        return array_values(array_unique(array_filter(
+            array_map('trim', explode(',', $providers))
+        )));
       }      
 }
 ?>

@@ -419,6 +419,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 llamaMode.value;
         }
 
+        if (currentProvider === 'openai' && document.getElementById('external-api-url')) {
+            document.getElementById('external-api-url').value = providerUrl.value;
+        }
+
         if (providerDataInput) {
             providerDataInput.value =
                 JSON.stringify(providerData);
@@ -484,6 +488,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 'url',
                 providerUrl.value
             );
+            if (providerSelect.value === 'openai') data.append('csrf_token', document.getElementById('external-api-csrf')?.value || '');
 
             try {
 

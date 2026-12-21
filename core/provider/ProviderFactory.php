@@ -15,6 +15,7 @@ class ProviderFactory
         return match (strtolower($provider)) {
             'llamacpp' => new LlamaCppProvider($config),
             'ollama'   => new OllamaProvider($config),
+            'openai'   => new OpenAICompatibleProvider($config),
 
             default => throw new InvalidArgumentException(
                 "Ismeretlen provider: {$provider}"

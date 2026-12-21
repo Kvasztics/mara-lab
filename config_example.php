@@ -7,6 +7,6 @@
   define("DB_PASS",    "");
   define("DB_NAME",    "maralab");
   define("DB_CHARSET", "utf8mb4");
-  define("PROVIDERS",   array("llamacpp","ollama"));
+  define("PROVIDERS",   array("llamacpp","ollama","openai"));
   
  ?>

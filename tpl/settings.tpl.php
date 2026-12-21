@@ -1,12 +1,12 @@
 <script>
 const providerData = <?= json_encode(
     $providerdata,
-    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
 ) ?>;
 
 const voiceData = <?= json_encode(
     $voices,
-    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE
 ) ?>;
 </script>
 
@@ -189,6 +189,27 @@ const voiceData = <?= json_encode(
                   </select>
                 </div>
               </div>
+
+              <?php if (\mara\core\User::isAdmin()): ?>
+              <div class="settings-provider-fields" data-provider="openai" hidden>
+                <input type="hidden" name="external_api_csrf" id="external-api-csrf" value="<?= htmlspecialchars($memoryToken ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="external_api[url]" id="external-api-url" value="<?= htmlspecialchars((string)($providerdata['openai']['url'] ?? 'https://api.featherless.ai/v1'), ENT_QUOTES, 'UTF-8') ?>">
+                <div class="settings-field">
+                  <label for="external-api-key"><?= LANG['EXTERNAL_API_KEY'] ?></label>
+                  <div><input type="password" name="external_api[api_key]" id="external-api-key" value="" autocomplete="new-password" maxlength="4096">
+                  <small class="external-api-help"><?= LANG['EXTERNAL_KEY_HELP'] ?></small></div>
+                </div>
+                <div class="settings-field">
+                  <label for="external-clear-key"><?= LANG['EXTERNAL_CLEAR_KEY'] ?></label>
+                  <div class="model-switch-control"><label class="switch"><input type="checkbox" role="switch" id="external-clear-key" name="external_api[clear_key]" value="1"><span class="switch-slider" aria-hidden="true"></span></label></div>
+                </div>
+                <div class="settings-field">
+                  <label for="external-timeout"><?= LANG['EXTERNAL_TIMEOUT'] ?></label>
+                  <input type="number" id="external-timeout" name="external_api[timeout]" min="15" max="600" value="<?= (int)($providerdata['openai']['timeout'] ?? 180) ?>">
+                </div>
+                <p class="external-api-help"><?= LANG['EXTERNAL_SETTINGS_HELP'] ?></p>
+              </div>
+              <?php endif; ?>
 
               <div class="settings-provider-actions">
                 <button

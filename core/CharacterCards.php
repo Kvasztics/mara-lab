@@ -94,7 +94,7 @@ trait CharacterCards
             $card = $isPng ? CharacterCardPng::read($bytes) : CharacterCard::decode($bytes);
             $model = CharacterCardMapper::toModel($card, User::id());
             $provider = (string)App::get('system.provider', '');
-            $model['provider'] = in_array($provider, PROVIDERS, true)
+            $model['provider'] = in_array($provider, \mara\core\provider\OpenAICompatibleProvider::supported(), true)
                 ? $provider : (string)(PROVIDERS[0] ?? '');
             $model['basemodel'] = '';
             $model['mmproj'] = '';
@@ -174,7 +174,7 @@ trait CharacterCards
 
         if ((int)($input['id'] ?? 0) !== 0 ||
             !is_string($input['provider'] ?? null) ||
-            !in_array($input['provider'], PROVIDERS, true) ||
+            !in_array($input['provider'], \mara\core\provider\OpenAICompatibleProvider::supported(), true) ||
             !is_string($input['basemodel'] ?? null) ||
             trim($input['basemodel']) === '' ||
             !is_string($input['name'] ?? null) ||

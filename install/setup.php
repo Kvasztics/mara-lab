@@ -88,7 +88,7 @@ if ($memgineKey !== '') {
 $db->query("CREATE USER '$database'@'localhost' IDENTIFIED BY '$dbPassword'");
 $db->query("GRANT SELECT, INSERT, UPDATE, DELETE ON `$database`.* TO '$database'@'localhost'");
 $config = "<?php\ndeclare(strict_types=1);\ndate_default_timezone_set('Europe/Budapest');\n";
-foreach (['DB_HOST'=>'localhost','DB_USER'=>$database,'DB_PASS'=>$dbPassword,'DB_NAME'=>$database,'DB_CHARSET'=>'utf8mb4','PROVIDERS'=>['llamacpp','ollama']] as $key=>$value) {
+foreach (['DB_HOST'=>'localhost','DB_USER'=>$database,'DB_PASS'=>$dbPassword,'DB_NAME'=>$database,'DB_CHARSET'=>'utf8mb4','PROVIDERS'=>['llamacpp','ollama','openai']] as $key=>$value) {
     $config .= 'define('.var_export($key,true).', '.var_export($value,true).");\n";
 }
 if (file_put_contents($root.'/config/config.php', $config, LOCK_EX) === false) { throw new RuntimeException('Cannot write configuration.'); }

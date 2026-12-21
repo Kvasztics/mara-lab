@@ -191,11 +191,11 @@
                             id="model-provider"
                             name="provider">
 
-                            <?php foreach (PROVIDERS as $providerName) { ?>
+                            <?php foreach (\mara\core\provider\OpenAICompatibleProvider::supported() as $providerName) { ?>
                               <option
                                 value="<?php echo htmlspecialchars($providerName); ?>"
                                 <?php echo (($provider ?? '') === $providerName) ? 'selected' : ''; ?>>
-                                <?php echo htmlspecialchars($providerName); ?>
+                                <?php echo htmlspecialchars($providerName === 'openai' ? LANG['EXTERNAL_PROVIDER'] : $providerName); ?>
                               </option>
                             <?php } ?>
 
@@ -222,6 +222,17 @@
 
                         </select>
 
+                    </div>
+
+                    <div class="settings-field" id="remote-model-field" <?= ($provider ?? '') === 'openai' ? '' : 'hidden' ?>>
+                        <label for="remote-model-id"><?= LANG['EXTERNAL_MODEL_ID'] ?></label>
+                        <div>
+                          <div class="remote-model-entry">
+                          <input type="text" id="remote-model-id" maxlength="256" value="<?= htmlspecialchars(($provider ?? '') === 'openai' ? ($basemodel ?? '') : '', ENT_QUOTES, 'UTF-8') ?>" placeholder="Qwen/Qwen2.5-7B-Instruct">
+                          <button type="button" class="btn" id="remote-model-apply"><?= LANG['EXTERNAL_USE_MODEL'] ?></button>
+                          </div>
+                          <small class="external-api-help"><?= LANG['EXTERNAL_MODEL_HELP'] ?></small>
+                        </div>
                     </div>
 
                     <!-- MMPROJ -->

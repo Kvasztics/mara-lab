@@ -1629,6 +1629,17 @@ public function renderMetrics(
         min(100, $contextPercent)
     );
 
+    // Remote APIs do not expose trustworthy engine generation durations.
+    // Report measured request latency and end-to-end output throughput instead.
+    $external = ($model['provider'] ?? '') === 'openai';
+    $apiElapsed = $meta['api_elapsed_seconds'] ?? null;
+    $apiElapsed = is_numeric($apiElapsed) && is_finite((float)$apiElapsed) && (float)$apiElapsed > 0
+        ? (float)$apiElapsed : null;
+    $firstText = $meta['api_first_text_seconds'] ?? null;
+    $firstText = $apiElapsed !== null && is_numeric($firstText) && is_finite((float)$firstText) &&
+        (float)$firstText >= 0 && (float)$firstText <= $apiElapsed ? (float)$firstText : null;
+    if ($external) $speed = $apiElapsed !== null && $outputTokens > 0 ? $outputTokens / $apiElapsed : null;
+
     $data = [
       'provider'        => (string)($model['provider'] ?? ''),
       'model'           => (string)($model['basemodel'] ?? ''),
@@ -1638,7 +1649,10 @@ public function renderMetrics(
       'prompt_tokens'   => $promptTokens,
       'output_tokens'   => $outputTokens,
       'generation'      => round($generation, 2),
-      'speed'           => round($speed, 1),
+      'speed'           => $speed === null ? null : round($speed, 1),
+      'external_api'    => $external,
+      'api_elapsed'     => $apiElapsed,
+      'api_first_text'  => $firstText,
       'memory'          => $metrics['memory'] ?? null,
     ];
 

@@ -553,6 +553,9 @@ public function settings($var = []): void
       {
         $providers[$provider] = $this->SET->values($provider);
       }
+    unset($providers['openai']['api_key']);
+    $providers['openai']['url'] = $providers['openai']['url'] ?? 'https://api.featherless.ai/v1';
+    $providers['openai']['timeout'] = $providers['openai']['timeout'] ?? 180;
     $pagedata['providerdata'] = $providers;
     $pagedata['logSources'] = User::isAdmin() ? LogViewer::sources() : [];
     if (User::isAdmin()) {
@@ -665,6 +668,15 @@ public function logread($var = []): void
 public function settingssave($var = []): void
   {
     User::loggedIn();
+    if (isset($_POST['external_api'])) {
+        $token=$_POST['external_api_csrf'] ?? null;
+        if(($_SERVER['REQUEST_METHOD'] ?? '')!=='POST'||!User::isAdmin()||!is_string($token)||$token===''||!hash_equals($_SESSION['memory_settings_csrf'] ?? '',$token)) {
+            http_response_code(403);exit(LANG['EXTERNAL_ERROR_FORBIDDEN']);
+        }
+        if(!is_array($_POST['external_api'])) {http_response_code(400);exit(LANG['EXTERNAL_ERROR_CONFIG']);}
+        try {$this->SET->saveExternalApi($_POST['external_api']);}
+        catch(\Throwable) {http_response_code(400);exit(LANG['EXTERNAL_ERROR_CONFIG']);}
+    }
     if (isset($_POST['memory_settings'])) {
         $token = $_POST['memory_csrf'] ?? null;
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !User::isAdmin() ||
@@ -796,6 +808,7 @@ public function settingssave($var = []): void
       {
         foreach ($providerData as $provider => $settings) 
           {
+            if ($provider === 'openai') continue; // Only the admin/CSRF-protected save path handles remote credentials and URL.
             // Csak Mara által támogatott provider
             if (!in_array($provider, PROVIDERS, true)) 
               {
@@ -833,7 +846,7 @@ public function settingssave($var = []): void
       {
         foreach ($ttsData as $provider => $settings) 
           {
-            if (!is_array($settings)) 
+            if (!in_array($provider, ['xtts', 'piper', 'espeak'], true) || !is_array($settings))
               {
                 continue;
               }
@@ -1186,7 +1199,7 @@ public function providertest($var = []): void
   {
     User::loggedIn();
     header('Content-Type: application/json; charset=utf-8');
-    $provider = trim($_POST['provider'] ?? '');
+    $provider = strtolower(trim((string)($_POST['provider'] ?? '')));
     $url      = trim($_POST['url'] ?? '');
     if ($provider === '' || $url === '') 
       {
@@ -1198,12 +1211,25 @@ public function providertest($var = []): void
       }
     try {
         $config = App::get('provider.' . $provider, []);
-        $config['url'] = $url;
+        if ($provider === 'openai') {
+            $token=$_POST['csrf_token'] ?? null;
+            if(($_SERVER['REQUEST_METHOD'] ?? '')!=='POST'||!User::isAdmin()||!is_string($token)||$token===''||!hash_equals($_SESSION['memory_settings_csrf'] ?? '',$token)) {
+                http_response_code(403);echo json_encode(['success'=>false,'message'=>LANG['EXTERNAL_ERROR_FORBIDDEN']]);return;
+            }
+            // Always test the saved endpoint; never send a stored key to a draft URL.
+        } else {
+            $config['url'] = $url;
+        }
         $providerObject = ProviderFactory::create(
             $provider,
             $config
         );
-        $available = $providerObject->isAvailable();
+        if ($provider === 'openai') {
+            $providerObject->models(); // Read-only authentication/catalogue check; no generation request.
+            $available = true;
+        } else {
+            $available = $providerObject->isAvailable();
+        }
         echo json_encode([
             'success' => $available,
             'message' => $available
@@ -1213,7 +1239,7 @@ public function providertest($var = []): void
     } catch (\Throwable $e) {
         echo json_encode([
             'success' => false,
-            'message' => LANG['SETTINGS_STOPPED']
+            'message' => $provider === 'openai' ? $e->getMessage() : LANG['SETTINGS_STOPPED']
         ]);
     }
   }

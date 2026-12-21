@@ -3975,7 +3975,8 @@ img {
 }
 
 /* Memory settings */
-.memory-field-help {
+.memory-field-help,
+.external-api-help {
     display: block;
     margin-top: 6px;
     color: #737e89;
@@ -4194,3 +4195,23 @@ img {
 .tool-response pre { max-height: 420px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; }
 .tool-response button { font: inherit; border: 1px solid #d5dbe1; border-radius: 6px; padding: 5px 10px; background: transparent; color: inherit; cursor: pointer; }
 .tool-response-note { color: #64748b; font-size: .85em; }
+
+/* External provider settings and manual model selection. */
+.settings-provider-fields[data-provider="openai"] .switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+}
+.settings-provider-fields[data-provider="openai"] .switch input:focus-visible + .switch-slider {
+    outline: 2px solid #337ab7;
+    outline-offset: 3px;
+}
+.remote-model-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.remote-model-entry input { flex: 1; }
+.remote-model-entry button { flex-shrink: 0; white-space: nowrap; }

@@ -67,7 +67,7 @@ final class ChatStream
         $this->finishReason = $choice['finish_reason'] ?? $this->finishReason;
         $this->done = !$this->sse && ($frame['done'] ?? false) === true;
 
-        foreach (['content', 'thinking', 'reasoning_content'] as $field) {
+        foreach (['content', 'thinking', 'reasoning_content', 'reasoning'] as $field) {
             $text = $delta[$field] ?? '';
             if (!is_string($text) || $text === '') continue;
             $this->message[$field] = ($this->message[$field] ?? '').$text;

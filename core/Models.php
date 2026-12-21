@@ -339,6 +339,11 @@ private function normalize(?array $model): ?array
  */
 public function save(array $input, ?string $cardData = null): int|false
   {
+    if (($input['provider'] ?? '') === 'openai') {
+        $base = $input['basemodel'] ?? '';
+        if (!is_string($base) || trim($base) === '' || strlen($base) > 256 || preg_match('/[\x00-\x1f\x7f]/', $base)) return false;
+    }
+
     $modelId = (int)($input['id'] ?? 0);
     $isNew   = $modelId <= 0;
 
