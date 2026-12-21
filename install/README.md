@@ -76,12 +76,90 @@ corresponding `sd-forge.service` or `qwen-image.service` to be configured.
 Remote backends can be used through their APIs, but local service controls
 do not manage remote servers.
 
-The generated nginx configuration sets `fastcgi_read_timeout 630s`.
-For an existing deployment, check this setting in the active nginx site
-configuration and reload nginx after validation. Image requests use a
-600-second backend timeout and allow 630 seconds for PHP processing.
-A configured PHP-FPM `request_terminate_timeout` must also allow these
-long-running requests.
+### Configurable Qwen server launch (optional, local systemd service)
+
+After installing/updating the Mara service helper with `sudo bash install/services.sh`,
+an administrator can opt in for an existing compatible `qwen-image.service`:
+
+```bash
+sudo /usr/bin/python3 -I install/mara-qwen-launch.py enable
+```
+
+This supports a simple/exec service without existing drop-ins, with a non-root
+service user and a literal absolute sd-server ExecStart, an explicit scalar VRAM
+limit, and the supported Qwen Image 2.1 model-args syntax. Unsupported layouts
+are refused. The existing model paths, port, user, working directory and other
+unmanaged options are preserved. The installer installs a root-owned launcher,
+a private-to-this-host configuration and a systemd drop-in; it reloads unit
+definitions, but **does not stop or start** the running backend.
+
+The MaraImg Qwen card can then save a VRAM budget, CPU offload, diffusion Flash
+Attention, prefix KV-cache, cache type, random number generator (RNG) and detailed logging. The root-owned
+configuration is validated again by the narrowly scoped service helper; no
+user-controlled shell code or path is accepted. Changes take effect on the next
+manual stop/start. Restore defaults loads the original unit's values into the
+form; save to persist them. The application timeout is independent and stored
+in the database.
+
+For existing managed Qwen installations from the previous Mara launch-setting
+version, run the root-only upgrade (not enable again), then refresh the service
+helper:
+
+```bash
+sudo /usr/bin/python3 -I install/mara-qwen-launch.py upgrade
+sudo bash install/services.sh
+```
+
+The upgrade verifies the previous launcher, backs up the old launcher and
+configuration under /var/backups, and migrates an existing explicit --rng
+argument into the setting. Otherwise Automatic omits --rng and preserves the
+server default. Existing launch settings are preserved; no restart occurs.
+The original explicit RNG, if any, is the restore-default value. The new
+launcher can read legacy configurations, and its six-value helper path preserves
+the currently selected RNG for old clients.
+
+To revert the integration, stop generating first, move the managed drop-in,
+configuration and launcher into a root-only backup directory, run
+`sudo systemctl daemon-reload` and restart Qwen when ready. Do not remove the
+original service file. The original ExecStart is then used again.
+
+### Configurable Forge launch (optional, local systemd service)
+
+After updating the service helper, enable the existing `sd-forge.service`:
+
+```bash
+sudo bash install/services.sh
+sudo /usr/bin/python3 -I install/mara-forge-launch.py enable
+```
+
+This supports a simple/exec non-root service without drop-ins that directly runs
+bash webui.sh in its Forge working directory. It verifies all managed option
+names in the installed backend/args.py. The installer preserves webui-user.sh,
+the unit, the original CLI arguments such as port/API settings, and the service
+user. Literal COMMANDLINE_ARGS are supported; conflicting managed or legacy
+optimization flags in them are refused rather than silently overridden.
+The wrapper passes the saved optimization flags as separate argv entries to
+webui.sh, which forwards them to launch.py. The existing user script continues
+to control other settings. No service is restarted by installation or saving.
+Select one VRAM, attention and upcast mode each; auto adds no flags. Other
+supported switches can be selected independently. Restore defaults loads the
+initial unit settings; save to persist them. The real effect depends on the
+installed Forge, GPU and model. The same revert procedure as Qwen applies to
+`sd-forge.service.d/90-mara-image.conf`, `forge-launch.json` and
+`mara-forge-launch.py`.
+
+The generated nginx configuration sets `fastcgi_read_timeout 3660s`.
+In the MaraImg Settings tab an administrator can save separate generation
+timeouts for Qwen (default 1800 seconds) and Forge (default 600 seconds),
+from 120 to 3600 seconds in 60-second steps. The setting also applies to
+Forge upscaling. The PHP processing allowance is the selected timeout
+plus 30 seconds. No backend restart is needed; chat-tool timeouts are
+configured independently.
+For an existing deployment, adjust the active nginx PHP location to
+`fastcgi_read_timeout 3660s`, validate with `nginx -t` and reload nginx.
+A configured PHP-FPM `request_terminate_timeout` must be disabled or
+long enough for these requests. These system-level settings cannot be
+changed by the web UI.
 
 ## Status and troubleshooting
 

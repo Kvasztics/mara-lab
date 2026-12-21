@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const api = document.body.dataset.api;
   const form = byId('image-form');
   const backendSelect = byId('image-backend');
+  const sizeSelect = byId('image_size');
+  const qwenLargeSizes = byId('qwen-large-sizes');
   const startButton = byId('startBtn');
   const status = byId('image-status');
   const profiles = new Map();
@@ -20,19 +22,57 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeJob = null;
   let stopping = false;
   let selectedImage = '';
+  let selectedAnnotation = null;
   let preparing = false;
   let imageLoadVersion = 0;
+  const references = [];
+  const referenceControls = byId('qwen-reference-controls');
+  const maxReferences = Number(referenceControls.dataset.maxCount);
+  const maxReferenceBytes = Number(referenceControls.dataset.maxBytes);
+  const maxReferenceEncoded = Number(referenceControls.dataset.maxEncoded);
 
   function updateSizes() {
-    const [width, height] = byId('image_size').value.split('x');
+    const [width, height] = sizeSelect.value.split('x');
     byId('width').value = width;
     byId('height').value = height;
+    byId('qwen-large-size-note').hidden =
+      backendSelect.value !== 'qwen2' ||
+      ![...qwenLargeSizes.querySelectorAll('option')].some(option => option.value === sizeSelect.value);
+  }
+
+  function loadSizes(backend, preferred) {
+    // Removing the entire group avoids browsers showing hidden optgroups.
+    if (backend === 'qwen2') {
+      qwenLargeSizes.hidden = false;
+      qwenLargeSizes.disabled = false;
+      sizeSelect.append(qwenLargeSizes);
+    } else {
+      qwenLargeSizes.remove();
+    }
+    sizeSelect.value = [...sizeSelect.options].some(option => option.value === preferred)
+      ? preferred : '1024x1024';
+    updateSizes();
   }
 
   function updateEditing() {
     const forge = backendSelect.value === 'forge';
     byId('img2img-mode').disabled = !optionsReady || generating || preparing;
+    sizeSelect.disabled = generating || preparing;
     updateSizes();
+    updateReferenceControls();
+    byId('image-crop-open').hidden = !selectedImage;
+    byId('image-crop-open').disabled = !selectedImage || generating || preparing;
+    byId('image-mark-open').hidden = !selectedImage || forge;
+    byId('image-mark-open').disabled = !selectedImage || forge || generating || preparing;
+    const rgba = byId('transparent_background');
+    byId('qwen-rgba-controls').hidden = forge;
+    rgba.disabled = forge || !optionsReady || generating || preparing;
+    byId('qwen-rgba-note').hidden = !rgba.checked;
+    const vae = byId('vae_tiling');
+    byId('qwen-vae-controls').hidden = forge;
+    vae.disabled = forge || !optionsReady || generating || preparing;
+    byId('vae-tile-size-group').hidden = !vae.checked;
+    byId('vae_tile_size').disabled = vae.disabled || !vae.checked;
     byId('denoising-group').hidden = !forge || !byId('img2img-mode').checked;
     byId('denoising_strength').disabled =
       !forge || !byId('img2img-mode').checked || generating || preparing;
@@ -51,7 +91,10 @@ document.addEventListener('DOMContentLoaded', () => {
     updateEditing();
   });
 
-  async function imageDataURL(url) {
+  byId('transparent_background').addEventListener('change', updateEditing);
+  byId('vae_tiling').addEventListener('change', updateEditing);
+
+  async function imageBlob(url) {
     const parsed = new URL(url, location.href);
     if (parsed.origin !== location.origin ||
         !['http:', 'https:', 'blob:'].includes(parsed.protocol)) {
@@ -63,12 +106,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (!response.ok) throw new Error(texts.IMG_ERROR_IMAGE_INVALID);
     const blob = await response.blob();
+    validateImageBlob(blob);
+    return blob;
+  }
+
+  function validateImageBlob(blob) {
     if (blob.size > 10 * 1024 * 1024) {
       throw new Error(texts.IMG_ERROR_IMAGE_LIMIT);
     }
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) {
       throw new Error(texts.IMG_ERROR_IMAGE_INVALID);
     }
+  }
+
+  function blobDataURL(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
@@ -77,12 +128,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  async function prepareQwenReference(dataURL, width, height) {
+  async function imageDataURL(url) {
+    return blobDataURL(await imageBlob(url));
+  }
+
+  async function loadReferenceImage(url) {
     const image = new Image();
     await new Promise((resolve, reject) => {
       image.onload = resolve;
       image.onerror = () => reject(new Error(texts.IMG_ERROR_IMAGE_INVALID));
-      image.src = dataURL;
+      image.src = url;
     });
     if (!image.naturalWidth || !image.naturalHeight ||
         image.naturalWidth > 8192 || image.naturalHeight > 8192 ||
@@ -90,6 +145,17 @@ document.addEventListener('DOMContentLoaded', () => {
       throw new Error(texts.IMG_ERROR_IMAGE_LIMIT);
     }
 
+    return image;
+  }
+
+  function decodedBytes(encoded) {
+    const base64 = encoded.slice(encoded.indexOf(',') + 1);
+    return Math.floor(base64.length * 3 / 4) -
+      (base64.endsWith('==') ? 2 : base64.endsWith('=') ? 1 : 0);
+  }
+
+  async function prepareQwenReference(dataURL, width, height) {
+    const image = await loadReferenceImage(dataURL);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -107,13 +173,929 @@ document.addEventListener('DOMContentLoaded', () => {
       cropWidth, cropHeight,
       0, 0, width, height
     );
-    return canvas.toDataURL('image/png');
+    const encoded = canvas.toDataURL('image/png');
+    if (decodedBytes(encoded) > 10 * 1024 * 1024) throw new Error(texts.IMG_ERROR_IMAGE_LIMIT);
+    return encoded;
   }
+
+  function referenceBusy() {
+    return generating || preparing || !optionsReady ||
+      backendSelect.value !== 'qwen2' || !byId('img2img-mode').checked;
+  }
+
+  function updateReferenceControls() {
+    referenceControls.hidden = backendSelect.value !== 'qwen2' || !byId('img2img-mode').checked;
+    const busy = referenceBusy();
+    const full = references.length >= maxReferences;
+    byId('qwen-reference-add').disabled = busy || full;
+    byId('qwen-reference-files').disabled = busy || full;
+    byId('qwen-reference-current').disabled = busy || full || !selectedImage;
+    byId('qwen-reference-clear').disabled = busy || !references.length;
+    byId('qwen-reference-count').textContent = references.length + ' / ' + maxReferences;
+    byId('qwen-reference-memory').hidden = references.length < 2;
+    byId('qwen-reference-list').querySelectorAll('button').forEach(button => {
+      button.disabled = busy || button.dataset.boundary === 'true';
+    });
+  }
+
+  function renderReferences() {
+    const list = byId('qwen-reference-list');
+    const cardButton = (text, label, action, boundary = false) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.dataset.boundary = String(boundary);
+      button.addEventListener('click', () => {
+        if (!referenceBusy() && !boundary) action();
+      });
+      return button;
+    };
+    list.replaceChildren(...references.map((ref, index) => {
+      const tag = '<image' + (index + 1) + '>';
+      const card = document.createElement('div');
+      card.className = 'image-reference-card';
+      const preview = cardButton('', texts.IMG_REFERENCE_PREVIEW + ' ' + tag,
+        () => showImage(URL.createObjectURL(ref.blob), ref.annotation || null));
+      preview.className = 'reference-preview';
+      const thumb = document.createElement('img');
+      thumb.src = ref.url;
+      thumb.alt = tag;
+      thumb.title = ref.name;
+      preview.append(thumb);
+      const label = document.createElement('code');
+      label.textContent = tag;
+      const order = document.createElement('div');
+      order.className = 'reference-order';
+      const move = offset => {
+        [references[index], references[index + offset]] =
+          [references[index + offset], references[index]];
+        renderReferences();
+      };
+      order.append(
+        cardButton('←', texts.IMG_REFERENCE_LEFT + ' ' + tag, () => move(-1), index === 0),
+        cardButton('→', texts.IMG_REFERENCE_RIGHT + ' ' + tag, () => move(1), index === references.length - 1),
+        cardButton('×', texts.IMG_REFERENCE_REMOVE + ' ' + tag, () => {
+          URL.revokeObjectURL(ref.url);
+          references.splice(index, 1);
+          renderReferences();
+        })
+      );
+      const crop = cardButton(texts.IMG_CROP, texts.IMG_CROP + ' ' + tag,
+        () => openCrop(ref.url, ref, crop));
+      crop.className = 'reference-crop';
+      const mark = cardButton(texts.IMG_MARK, texts.IMG_MARK + ' ' + tag,
+        () => openMark(ref.url, ref, mark));
+      mark.className = 'reference-crop reference-mark';
+      const editors = document.createElement('div');
+      editors.className = 'image-reference-editor-actions';
+      editors.append(crop, mark);
+      card.append(preview, label, order, editors);
+      return card;
+    }));
+    message(byId('qwen-reference-status'), '');
+    updateReferenceControls();
+  }
+
+  // Commit an entire selection or none of it. Independent object URLs keep
+  // references alive even when the main preview is replaced by a result.
+  async function addReferences(count, getBlobs, annotation = null) {
+    if (referenceBusy()) return;
+    const feedback = byId('qwen-reference-status');
+    if (references.length + count > maxReferences) {
+      message(feedback, texts.IMG_REFERENCE_COUNT_LIMIT, true);
+      return;
+    }
+    const pending = [];
+    preparing = true;
+    startButton.disabled = backendSelect.disabled = byId('image_count').disabled = true;
+    updateEditing();
+    try {
+      const blobs = await getBlobs();
+      for (const blob of blobs) {
+        validateImageBlob(blob);
+        const url = URL.createObjectURL(blob);
+        pending.push({blob, url, name: blob.name || texts.IMG_REFERENCE_PREVIEW, annotation});
+        await loadReferenceImage(url);
+      }
+      references.push(...pending);
+      pending.length = 0;
+      renderReferences();
+    } catch (error) {
+      for (const ref of pending) URL.revokeObjectURL(ref.url);
+      message(feedback, error.message || texts.IMG_ERROR_IMAGE_INVALID, true);
+    } finally {
+      preparing = false;
+      backendSelect.disabled = false;
+      startButton.disabled = byId('image_count').disabled = !optionsReady;
+      updateEditing();
+    }
+  }
+
+  byId('qwen-reference-add').addEventListener('click', () => {
+    if (!referenceBusy()) byId('qwen-reference-files').click();
+  });
+  byId('qwen-reference-files').addEventListener('change', event => {
+    const files = Array.from(event.target.files);
+    event.target.value = '';
+    if (files.length) addReferences(files.length, async () => files);
+  });
+  byId('qwen-reference-current').addEventListener('click', () => {
+    const url = selectedImage;
+    if (url) addReferences(1, async () => [await imageBlob(url)], selectedAnnotation);
+  });
+  byId('qwen-reference-clear').addEventListener('click', () => {
+    if (referenceBusy()) return;
+    for (const ref of references) URL.revokeObjectURL(ref.url);
+    references.length = 0;
+    renderReferences();
+  });
+
+  // Local, non-destructive crop editor. All selection coordinates are original
+  // image pixels, independent of the canvas's responsive display scale.
+  const cropDialog = byId('image-crop-dialog');
+  const cropCanvas = byId('image-crop-canvas');
+  const cropRatio = byId('image-crop-ratio');
+  const cropStatus = byId('image-crop-status');
+  const cropFields = Object.fromEntries(['x', 'y', 'w', 'h'].map(key =>
+    [key, byId('image-crop-' + key)]));
+  let cropSession = null;
+  const cropClamp = (value, min, max) => Math.min(max, Math.max(min, Math.round(value)));
+
+  function cropAspect() {
+    if (cropRatio.value === 'free') return null;
+    const parts = cropRatio.value === 'output'
+      ? [Number(byId('width').value), Number(byId('height').value)]
+      : cropRatio.value.split(':').map(Number);
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    if (!parts.every(n => Number.isSafeInteger(n) && n > 0)) return null;
+    const divisor = gcd(...parts);
+    return {w: parts[0] / divisor, h: parts[1] / divisor};
+  }
+
+  // Snap to whole ratio units whenever the source is large enough; very
+  // small selections use the closest in-bounds positive integer dimensions.
+  function cropFit(width, height, aspect) {
+    const w = Math.max(1, Math.floor(width));
+    const h = Math.max(1, Math.floor(height));
+    if (!aspect) return {w, h};
+    const units = Math.floor(Math.min(w / aspect.w, h / aspect.h));
+    if (units >= 1) return {w: units * aspect.w, h: units * aspect.h};
+    const ratio = aspect.w / aspect.h;
+    const fitWidth = Math.min(w, h * ratio);
+    return {w: cropClamp(fitWidth, 1, w), h: cropClamp(fitWidth / ratio, 1, h)};
+  }
+
+  function cropReset() {
+    const session = cropSession;
+    if (!session || session.applying) return;
+    const {w, h} = cropFit(session.width, session.height, cropAspect());
+    session.rect = {
+      x: Math.floor((session.width - w) / 2),
+      y: Math.floor((session.height - h) / 2), w, h
+    };
+    drawCrop();
+  }
+
+  function drawCrop() {
+    const session = cropSession;
+    if (!session) return;
+    const {image, rect, width, height} = session;
+    const context = session.context;
+    const W = cropCanvas.width, H = cropCanvas.height;
+    const x = rect.x / width * W, y = rect.y / height * H;
+    const w = rect.w / width * W, h = rect.h / height * H;
+    // The alpha checkerboard lives underneath this transparent canvas.
+    context.clearRect(0, 0, W, H);
+    context.drawImage(image, 0, 0, W, H);
+    context.fillStyle = 'rgba(0, 0, 0, 0.53)';
+    context.fillRect(0, 0, W, y);
+    context.fillRect(0, y + h, W, H - y - h);
+    context.fillRect(0, y, x, h);
+    context.fillRect(x + w, y, W - x - w, h);
+    context.strokeStyle = '#fff';
+    context.lineWidth = 2;
+    context.strokeRect(x, y, w, h);
+    context.strokeStyle = '#007bff';
+    context.lineWidth = 1;
+    context.strokeRect(x, y, w, h);
+    context.strokeStyle = 'rgba(255,255,255,.7)';
+    context.beginPath();
+    for (const fraction of [1 / 3, 2 / 3]) {
+      context.moveTo(x + w * fraction, y);
+      context.lineTo(x + w * fraction, y + h);
+      context.moveTo(x, y + h * fraction);
+      context.lineTo(x + w, y + h * fraction);
+    }
+    context.stroke();
+    context.fillStyle = '#007bff';
+    context.strokeStyle = '#fff';
+    for (const cx of [x, x + w]) for (const cy of [y, y + h]) {
+      context.fillRect(cx - 5, cy - 5, 10, 10);
+      context.strokeRect(cx - 5, cy - 5, 10, 10);
+    }
+
+    cropFields.x.max = width - rect.w;
+    cropFields.y.max = height - rect.h;
+    cropFields.w.max = width - rect.x;
+    cropFields.h.max = height - rect.y;
+    for (const key of Object.keys(cropFields)) cropFields[key].value = rect[key];
+  }
+
+  function cropSetCoordinate(key) {
+    const session = cropSession;
+    if (!session || session.applying) return;
+    const rect = session.rect;
+    const value = cropFields[key].valueAsNumber;
+    if (!Number.isFinite(value)) { drawCrop(); return; }
+    if (key === 'x') rect.x = cropClamp(value, 0, session.width - rect.w);
+    else if (key === 'y') rect.y = cropClamp(value, 0, session.height - rect.h);
+    else {
+      const aspect = cropAspect();
+      const availableW = session.width - rect.x;
+      const availableH = session.height - rect.y;
+      let w = key === 'w' ? cropClamp(value, 1, availableW) : rect.w;
+      let h = key === 'h' ? cropClamp(value, 1, availableH) : rect.h;
+      if (aspect) {
+        if (key === 'w') h = Math.min(availableH, w * aspect.h / aspect.w);
+        else w = Math.min(availableW, h * aspect.w / aspect.h);
+      }
+      Object.assign(rect, cropFit(w, h, aspect));
+    }
+    drawCrop();
+  }
+
+  function cropPoint(event) {
+    const session = cropSession;
+    const bounds = cropCanvas.getBoundingClientRect();
+    return {
+      x: cropClamp((event.clientX - bounds.left) / Math.max(1, bounds.width) * session.width, 0, session.width),
+      y: cropClamp((event.clientY - bounds.top) / Math.max(1, bounds.height) * session.height, 0, session.height),
+      toleranceX: 15 * session.width / Math.max(1, bounds.width),
+      toleranceY: 15 * session.height / Math.max(1, bounds.height)
+    };
+  }
+
+  function cropDragStart(event) {
+    const session = cropSession;
+    if (!session || session.applying || session.drag || event.button !== 0) return;
+    const point = cropPoint(event);
+    const r = session.rect;
+    const toleranceX = Math.min(point.toleranceX, r.w / 3);
+    const toleranceY = Math.min(point.toleranceY, r.h / 3);
+    const edgeX = Math.abs(point.x - r.x) <= toleranceX ? -1
+      : Math.abs(point.x - (r.x + r.w)) <= toleranceX ? 1 : 0;
+    const edgeY = Math.abs(point.y - r.y) <= toleranceY ? -1
+      : Math.abs(point.y - (r.y + r.h)) <= toleranceY ? 1 : 0;
+    const inside = point.x >= r.x && point.x <= r.x + r.w &&
+      point.y >= r.y && point.y <= r.y + r.h;
+    const full = r.w === session.width && r.h === session.height;
+    const drag = {id: event.pointerId, point, initial: {...r}, mode: 'new'};
+    if (edgeX && edgeY) {
+      drag.mode = 'resize';
+      drag.anchorX = edgeX === -1 ? r.x + r.w : r.x;
+      drag.anchorY = edgeY === -1 ? r.y + r.h : r.y;
+      drag.dirX = edgeX;
+      drag.dirY = edgeY;
+    } else if (inside && !full) drag.mode = 'move';
+    session.drag = drag;
+    cropCanvas.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  }
+
+  function cropDragMove(event) {
+    const session = cropSession;
+    const drag = session?.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    const point = cropPoint(event);
+    if (drag.mode === 'move') {
+      session.rect = {
+        ...drag.initial,
+        x: cropClamp(drag.initial.x + point.x - drag.point.x, 0, session.width - drag.initial.w),
+        y: cropClamp(drag.initial.y + point.y - drag.point.y, 0, session.height - drag.initial.h)
+      };
+    } else {
+      const ax = drag.anchorX ?? drag.point.x;
+      const ay = drag.anchorY ?? drag.point.y;
+      let dx = drag.dirX ?? (point.x < ax ? -1 : 1);
+      let dy = drag.dirY ?? (point.y < ay ? -1 : 1);
+      // A new selection beginning exactly on an edge must extend inwards.
+      if (ax === 0) dx = 1;
+      if (ax === session.width) dx = -1;
+      if (ay === 0) dy = 1;
+      if (ay === session.height) dy = -1;
+      const limitW = dx === 1 ? session.width - ax : ax;
+      const limitH = dy === 1 ? session.height - ay : ay;
+      const w = cropClamp((point.x - ax) * dx, 1, limitW);
+      const h = cropClamp((point.y - ay) * dy, 1, limitH);
+      const size = cropFit(w, h, cropAspect());
+      session.rect = {
+        x: dx === 1 ? ax : ax - size.w,
+        y: dy === 1 ? ay : ay - size.h,
+        ...size
+      };
+    }
+    drawCrop();
+    event.preventDefault();
+  }
+
+  function cropDragEnd(event, cancel = false) {
+    const drag = cropSession?.drag;
+    if (!drag || drag.id !== event.pointerId) return;
+    if (cancel) {
+      cropSession.rect = drag.initial;
+      drawCrop();
+    }
+    cropSession.drag = null;
+    if (cropCanvas.hasPointerCapture?.(event.pointerId)) cropCanvas.releasePointerCapture(event.pointerId);
+  }
+  cropCanvas.addEventListener('pointerdown', cropDragStart);
+  cropCanvas.addEventListener('pointermove', cropDragMove);
+  cropCanvas.addEventListener('pointerup', event => cropDragEnd(event));
+  cropCanvas.addEventListener('pointercancel', event => cropDragEnd(event, true));
+  cropCanvas.addEventListener('lostpointercapture', event => cropDragEnd(event));
+
+  function cropSetApplying(applying) {
+    if (!cropSession) return;
+    cropSession.applying = applying;
+    for (const input of [...Object.values(cropFields), cropRatio,
+      byId('image-crop-reset'), byId('image-crop-apply'), byId('image-crop-cancel')]) {
+      input.disabled = applying;
+    }
+  }
+
+  function finishCrop() {
+    const session = cropSession;
+    if (!session) return;
+    cropSetApplying(false);
+    cropSession = null;
+    if (cropDialog.open) cropDialog.close();
+    cropCanvas.width = cropCanvas.height = 1;
+    preparing = false;
+    backendSelect.disabled = false;
+    startButton.disabled = byId('image_count').disabled = !optionsReady;
+    updateEditing();
+    if (session.opener?.isConnected && !session.opener.disabled) session.opener.focus();
+    else if (!byId('image-crop-open').disabled) byId('image-crop-open').focus();
+  }
+
+  async function openCrop(source, reference = null, opener = null) {
+    if (!source || generating || preparing) return;
+    if (reference && referenceBusy()) return;
+    const feedback = reference ? byId('qwen-reference-status') : status;
+    preparing = true;
+    startButton.disabled = backendSelect.disabled = byId('image_count').disabled = true;
+    updateEditing();
+    message(feedback, texts.IMG_CROP_LOADING);
+    try {
+      const parsed = new URL(source, location.href);
+      if (parsed.origin !== location.origin ||
+          !['http:', 'https:', 'blob:'].includes(parsed.protocol)) {
+        throw new Error(texts.IMG_ERROR_IMAGE_INVALID);
+      }
+      const image = await loadReferenceImage(source);
+      if (reference ? !references.includes(reference) || reference.url !== source : selectedImage !== source) {
+        throw new Error(texts.IMG_CROP_SOURCE_CHANGED);
+      }
+      const width = image.naturalWidth, height = image.naturalHeight;
+      const scale = Math.min(1, 960 / width, 640 / height);
+      cropCanvas.width = Math.max(1, Math.round(width * scale));
+      cropCanvas.height = Math.max(1, Math.round(height * scale));
+      const context = cropCanvas.getContext('2d');
+      if (!context) throw new Error(texts.IMG_CROP_FAILED);
+      cropSession = {image, context, width, height, source, reference, opener, rect: null, drag: null, applying: false};
+      byId('image-crop-mark-note').hidden = !(reference ? reference.annotation : selectedAnnotation);
+      cropRatio.value = 'free';
+      cropSetApplying(false);
+      message(cropStatus, '');
+      cropReset();
+      cropDialog.showModal();
+      message(feedback, '');
+    } catch (error) {
+      if (cropSession) finishCrop();
+      else {
+        preparing = false;
+        backendSelect.disabled = false;
+        startButton.disabled = byId('image_count').disabled = !optionsReady;
+        updateEditing();
+      }
+      const known = [texts.IMG_CROP_FAILED, texts.IMG_CROP_SOURCE_CHANGED,
+        texts.IMG_ERROR_IMAGE_LIMIT, texts.IMG_ERROR_IMAGE_INVALID];
+      message(feedback, known.includes(error.message) ? error.message : texts.IMG_CROP_FAILED, true);
+    }
+  }
+
+  async function applyCrop() {
+    const session = cropSession;
+    if (!session || session.applying) return;
+    session.drag = null;
+    cropSetApplying(true);
+    message(cropStatus, '');
+    let output;
+    try {
+      const {x, y, w, h} = session.rect;
+      output = document.createElement('canvas');
+      output.width = w;
+      output.height = h;
+      const context = output.getContext('2d');
+      if (!context) throw new Error(texts.IMG_CROP_FAILED);
+      // Encode only original pixels, with alpha intact, never the guides.
+      context.drawImage(session.image, x, y, w, h, 0, 0, w, h);
+      const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+      if (cropSession !== session) return;
+      if (!blob || !blob.size || blob.type !== 'image/png') throw new Error(texts.IMG_CROP_FAILED);
+      validateImageBlob(blob);
+      const ref = session.reference;
+      if (ref ? !references.includes(ref) || ref.url !== session.source : selectedImage !== session.source) {
+        throw new Error(texts.IMG_CROP_SOURCE_CHANGED);
+      }
+      if (ref) {
+        const url = URL.createObjectURL(blob);
+        URL.revokeObjectURL(ref.url);
+        ref.blob = blob;
+        ref.url = url;
+        ref.annotation = null; // An explicit crop starts a new working pixel source.
+        renderReferences();
+        // Keep the inspection preview independent of the list entry.
+        showImage(URL.createObjectURL(blob));
+        message(byId('qwen-reference-status'), texts.IMG_CROP_READY);
+      } else {
+        showImage(URL.createObjectURL(blob));
+      }
+      message(status, texts.IMG_CROP_READY);
+      finishCrop();
+    } catch (error) {
+      if (cropSession === session) {
+        const known = [texts.IMG_CROP_FAILED, texts.IMG_CROP_SOURCE_CHANGED,
+          texts.IMG_ERROR_IMAGE_LIMIT, texts.IMG_ERROR_IMAGE_INVALID];
+        message(cropStatus, known.includes(error.message) ? error.message : texts.IMG_CROP_FAILED, true);
+        cropSetApplying(false);
+      }
+    } finally {
+      if (output) output.width = output.height = 1;
+    }
+  }
+
+  byId('image-crop-open').addEventListener('click', event => openCrop(selectedImage, null, event.currentTarget));
+  byId('image-crop-reset').addEventListener('click', cropReset);
+  cropRatio.addEventListener('change', cropReset);
+  for (const [key, input] of Object.entries(cropFields)) {
+    input.addEventListener('change', () => cropSetCoordinate(key));
+  }
+  byId('image-crop-apply').addEventListener('click', applyCrop);
+  byId('image-crop-cancel').addEventListener('click', () => {
+    if (!cropSession?.applying) finishCrop();
+  });
+  cropDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (!cropSession?.applying) finishCrop();
+  });
+  cropDialog.addEventListener('close', () => {
+    if (!cropDialog.open && cropSession) finishCrop();
+  });
+
+  // Visual prompting stores vector operations in original image coordinates.
+  // The committed and live annotation layers remain separate from image pixels.
+  const markDialog = byId('image-mark-dialog');
+  const markCanvas = byId('image-mark-canvas');
+  const markStatus = byId('image-mark-status');
+  const markColor = byId('image-mark-color');
+  const markVisible = byId('image-mark-visible');
+  const markTools = [...markDialog.querySelectorAll('[data-mark-tool]')];
+  const markSwatches = [...markDialog.querySelectorAll('[data-mark-color]')];
+  const maxMarks = 120, maxMarkHistory = 80, maxStrokePoints = 2048;
+  let markSession = null;
+  let markTool = 'pen';
+
+  function markOperations(session = markSession) { return session.history[session.index]; }
+
+  function markUpdateControls() {
+    const session = markSession;
+    if (!session) return;
+    const busy = session.applying;
+    const dragging = !!session.live;
+    const locked = busy || dragging;
+    for (const button of markTools) {
+      button.disabled = locked;
+      button.setAttribute('aria-pressed', String(button.dataset.markTool === markTool));
+    }
+    const erasing = markTool === 'eraser', text = markTool === 'text';
+    byId('image-mark-color-group').hidden = erasing;
+    byId('image-mark-width-group').hidden = text;
+    byId('image-mark-opacity-group').hidden = erasing;
+    byId('image-mark-fill-group').hidden = !['rect', 'ellipse'].includes(markTool);
+    byId('image-mark-text-group').hidden = byId('image-mark-font-group').hidden = !text;
+    for (const id of ['image-mark-color', 'image-mark-width', 'image-mark-opacity',
+      'image-mark-font', 'image-mark-text', 'image-mark-fill', 'image-mark-visible']) {
+      byId(id).disabled = locked;
+    }
+    const color = markColor.value.toLowerCase();
+    for (const button of markSwatches) {
+      button.disabled = locked;
+      button.setAttribute('aria-pressed', String(button.dataset.markColor === color));
+    }
+    for (const name of ['width', 'opacity', 'font']) {
+      byId('image-mark-' + name + '-value').value = byId('image-mark-' + name).value;
+    }
+    byId('image-mark-undo').disabled = locked || session.index === 0;
+    byId('image-mark-redo').disabled = locked || session.index === session.history.length - 1;
+    byId('image-mark-clear').disabled = locked || !markOperations(session).length;
+    byId('image-mark-apply').disabled = locked;
+    byId('image-mark-cancel').disabled = busy;
+    markCanvas.dataset.hiddenMarks = String(!markVisible.checked);
+  }
+
+  // This renderer never receives the base-image context. Erasing therefore
+  // removes only annotation pixels, including overlapping earlier strokes.
+  function paintMark(context, operation) {
+    const op = operation;
+    context.save();
+    context.globalCompositeOperation = op.tool === 'eraser' ? 'destination-out' : 'source-over';
+    context.globalAlpha = op.tool === 'eraser' ? 1 : op.opacity;
+    context.strokeStyle = context.fillStyle = op.color;
+    context.lineWidth = op.width;
+    context.lineCap = context.lineJoin = 'round';
+    const a = op.start, b = op.end;
+    if (op.tool === 'pen' || op.tool === 'eraser') {
+      const points = op.points;
+      context.beginPath();
+      if (points.length === 1) {
+        context.arc(points[0].x, points[0].y, op.width / 2, 0, Math.PI * 2);
+        context.fill();
+      } else {
+        context.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) context.lineTo(points[i].x, points[i].y);
+        context.stroke();
+      }
+    } else if (op.tool === 'ellipse' || op.tool === 'rect') {
+      const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+      const width = Math.abs(b.x - a.x), height = Math.abs(b.y - a.y);
+      if (width > 0 && height > 0) {
+        context.beginPath();
+        if (op.tool === 'ellipse') {
+          context.ellipse(x + width / 2, y + height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
+        } else context.rect(x, y, width, height);
+        if (op.filled) context.fill(); else context.stroke();
+      }
+    } else if (op.tool === 'arrow') {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length > 0) {
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        const head = Math.min(length * .45, Math.max(12, op.width * 4));
+        context.beginPath();
+        context.moveTo(a.x, a.y);
+        context.lineTo(b.x, b.y);
+        for (const side of [-1, 1]) {
+          context.moveTo(b.x, b.y);
+          context.lineTo(b.x - head * Math.cos(angle + side * Math.PI / 6),
+            b.y - head * Math.sin(angle + side * Math.PI / 6));
+        }
+        context.stroke();
+      }
+    } else if (op.tool === 'text') {
+      context.font = 'bold ' + op.font + 'px sans-serif';
+      context.textBaseline = 'top';
+      context.fillText(op.text, a.x, a.y);
+    }
+    context.restore();
+  }
+
+  function paintMarks(canvas, context, session, operations) {
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.save();
+    context.scale(canvas.width / session.width, canvas.height / session.height);
+    for (const op of operations) paintMark(context, op);
+    context.restore();
+  }
+
+  function markDrawPreview() {
+    const session = markSession;
+    if (!session) return;
+    const {viewContext: context, layer, scratch, scratchContext, width, height} = session;
+    context.clearRect(0, 0, markCanvas.width, markCanvas.height);
+    context.drawImage(session.image, 0, 0, markCanvas.width, markCanvas.height);
+    if (!markVisible.checked) return;
+    if (!session.live) {
+      context.drawImage(layer, 0, 0);
+      return;
+    }
+    // Draw only the active stroke onto a temporary copy of the cached layer.
+    // In particular, a live eraser can transparently subtract prior marks.
+    scratchContext.setTransform(1, 0, 0, 1, 0, 0);
+    scratchContext.clearRect(0, 0, scratch.width, scratch.height);
+    scratchContext.drawImage(layer, 0, 0);
+    scratchContext.save();
+    scratchContext.scale(scratch.width / width, scratch.height / height);
+    paintMark(scratchContext, session.live.operation);
+    scratchContext.restore();
+    context.drawImage(scratch, 0, 0);
+  }
+
+  function markRedraw() {
+    const session = markSession;
+    if (!session) return;
+    paintMarks(session.layer, session.layerContext, session, markOperations(session));
+    markDrawPreview();
+    markUpdateControls();
+  }
+
+  function markSchedulePreview() {
+    const session = markSession;
+    if (!session || session.frame !== null) return;
+    session.frame = requestAnimationFrame(() => {
+      if (markSession !== session) return;
+      session.frame = null;
+      markDrawPreview();
+    });
+  }
+
+  function markCommit(operations) {
+    const session = markSession;
+    if (!session || session.applying) return;
+    // Snapshots share immutable operations, avoiding full bitmap history copies.
+    session.history = [...session.history.slice(0, session.index + 1), operations];
+    if (session.history.length > maxMarkHistory) session.history.shift();
+    session.index = session.history.length - 1;
+    message(markStatus, '');
+    markRedraw();
+  }
+
+  function markHistoryMove(offset) {
+    const session = markSession;
+    if (!session || session.applying || session.live) return;
+    const next = session.index + offset;
+    if (next >= 0 && next < session.history.length) {
+      session.index = next;
+      message(markStatus, '');
+      markRedraw();
+    }
+  }
+
+  function markPoint(event, session) {
+    const bounds = markCanvas.getBoundingClientRect();
+    const clamp = (n, max) => Math.max(0, Math.min(max, n));
+    return {
+      x: clamp((event.clientX - bounds.left) / Math.max(1, bounds.width) * session.width, session.width),
+      y: clamp((event.clientY - bounds.top) / Math.max(1, bounds.height) * session.height, session.height)
+    };
+  }
+
+  function markStart(event) {
+    const session = markSession;
+    if (!session || session.applying || session.live || !markVisible.checked || event.button !== 0) return;
+    if (markOperations(session).length >= maxMarks) {
+      message(markStatus, texts.IMG_MARK_LIMIT, true);
+      return;
+    }
+    const point = markPoint(event, session);
+    const op = {
+      tool: markTool, color: markColor.value, width: Number(byId('image-mark-width').value),
+      opacity: Number(byId('image-mark-opacity').value) / 100,
+      filled: byId('image-mark-fill').checked,
+      font: Number(byId('image-mark-font').value),
+      text: byId('image-mark-text').value.trim().slice(0, 80),
+      start: point, end: point, points: [point]
+    };
+    if (markTool === 'text') {
+      if (!op.text) { message(markStatus, texts.IMG_MARK_TEXT_MISSING, true); return; }
+      markCommit([...markOperations(session), op]);
+    } else {
+      session.live = {id: event.pointerId, operation: op};
+      markCanvas.setPointerCapture?.(event.pointerId);
+      markUpdateControls();
+      markSchedulePreview();
+    }
+    event.preventDefault();
+  }
+
+  function markAddPoint(session, event) {
+    const op = session.live.operation;
+    const point = markPoint(event, session);
+    op.end = point;
+    if (op.tool !== 'pen' && op.tool !== 'eraser') return;
+    const last = op.points[op.points.length - 1];
+    if (Math.hypot(point.x - last.x, point.y - last.y) < .25) return;
+    // Thin very long strokes rather than allowing unlimited pointer history.
+    if (op.points.length >= maxStrokePoints) op.points = op.points.filter((_, i) => i % 2 === 0);
+    op.points.push(point);
+  }
+
+  function markMove(event) {
+    const session = markSession;
+    if (!session?.live || session.live.id !== event.pointerId) return;
+    const points = event.getCoalescedEvents?.() || [];
+    for (const sample of points) markAddPoint(session, sample);
+    markAddPoint(session, event);
+    markSchedulePreview();
+    event.preventDefault();
+  }
+
+  function markEnd(event, cancel = false) {
+    const session = markSession;
+    if (!session?.live || session.live.id !== event.pointerId) return;
+    const op = session.live.operation;
+    if (!cancel) markAddPoint(session, event);
+    session.live = null;
+    if (markCanvas.hasPointerCapture?.(event.pointerId)) markCanvas.releasePointerCapture(event.pointerId);
+    if (!cancel && (
+      ['pen', 'eraser'].includes(op.tool) ||
+      (op.tool === 'arrow' ? Math.hypot(op.end.x - op.start.x, op.end.y - op.start.y) >= 1 :
+        Math.abs(op.end.x - op.start.x) >= 1 && Math.abs(op.end.y - op.start.y) >= 1)
+    )) {
+      markCommit([...markOperations(session), op]);
+    } else {
+      markDrawPreview();
+      markUpdateControls();
+    }
+  }
+
+  markCanvas.addEventListener('pointerdown', markStart);
+  markCanvas.addEventListener('pointermove', markMove);
+  markCanvas.addEventListener('pointerup', event => markEnd(event));
+  markCanvas.addEventListener('pointercancel', event => markEnd(event, true));
+  markCanvas.addEventListener('lostpointercapture', event => markEnd(event, true));
+
+  function markUnlock() {
+    preparing = false;
+    backendSelect.disabled = false;
+    startButton.disabled = byId('image_count').disabled = !optionsReady;
+    updateEditing();
+  }
+
+  function finishMark() {
+    const session = markSession;
+    if (!session) return;
+    markSession = null;
+    if (session.frame !== null) cancelAnimationFrame(session.frame);
+    if (markDialog.open) markDialog.close();
+    for (const canvas of [markCanvas, session.layer, session.scratch]) canvas.width = canvas.height = 1;
+    URL.revokeObjectURL(session.sourceURL);
+    markUnlock();
+    if (session.opener?.isConnected && !session.opener.disabled) session.opener.focus();
+    else if (!byId('image-mark-open').disabled) byId('image-mark-open').focus();
+  }
+
+  async function openMark(source, reference = null, opener = null) {
+    if (!source || generating || preparing || backendSelect.value !== 'qwen2') return;
+    if (reference && referenceBusy()) return;
+    const feedback = reference ? byId('qwen-reference-status') : status;
+    const previous = reference ? reference.annotation : selectedAnnotation;
+    preparing = true;
+    startButton.disabled = backendSelect.disabled = byId('image_count').disabled = true;
+    updateEditing();
+    message(feedback, texts.IMG_MARK_LOADING);
+    let sourceURL = '';
+    try {
+      // Reopening an applied working copy starts from its original image and
+      // previous vector history, not from already flattened annotation pixels.
+      const sourceBlob = previous?.sourceBlob || reference?.blob || await imageBlob(source);
+      validateImageBlob(sourceBlob);
+      sourceURL = URL.createObjectURL(sourceBlob);
+      const image = await loadReferenceImage(sourceURL);
+      if (reference ? !references.includes(reference) || reference.url !== source : selectedImage !== source) {
+        throw new Error(texts.IMG_MARK_SOURCE_CHANGED);
+      }
+      const width = image.naturalWidth, height = image.naturalHeight;
+      const scale = Math.min(1, 960 / width, 640 / height);
+      markCanvas.width = Math.max(1, Math.round(width * scale));
+      markCanvas.height = Math.max(1, Math.round(height * scale));
+      const layer = document.createElement('canvas'), scratch = document.createElement('canvas');
+      for (const canvas of [layer, scratch]) {
+        canvas.width = markCanvas.width;
+        canvas.height = markCanvas.height;
+      }
+      const viewContext = markCanvas.getContext('2d'), layerContext = layer.getContext('2d'),
+        scratchContext = scratch.getContext('2d');
+      if (!viewContext || !layerContext || !scratchContext) throw new Error(texts.IMG_MARK_FAILED);
+      markSession = {
+        source, sourceURL, sourceBlob, reference, opener, image, width, height,
+        layer, scratch, viewContext, layerContext, scratchContext,
+        history: previous ? previous.history.slice() : [[]], index: previous?.index ?? 0,
+        applying: false, live: null, frame: null
+      };
+      markVisible.checked = true;
+      message(markStatus, '');
+      markRedraw();
+      markDialog.showModal();
+      message(feedback, '');
+    } catch (error) {
+      if (markSession) finishMark();
+      else {
+        if (sourceURL) URL.revokeObjectURL(sourceURL);
+        markCanvas.width = markCanvas.height = 1;
+        markUnlock();
+      }
+      const known = [texts.IMG_MARK_FAILED, texts.IMG_MARK_SOURCE_CHANGED,
+        texts.IMG_ERROR_IMAGE_LIMIT, texts.IMG_ERROR_IMAGE_INVALID];
+      message(feedback, known.includes(error.message) ? error.message : texts.IMG_MARK_FAILED, true);
+    }
+  }
+
+  async function applyMark() {
+    const session = markSession;
+    if (!session || session.applying || session.live) return;
+    session.applying = true;
+    markUpdateControls();
+    message(markStatus, '');
+    let output, layer;
+    try {
+      output = document.createElement('canvas');
+      output.width = session.width; output.height = session.height;
+      const context = output.getContext('2d');
+      if (!context) throw new Error(texts.IMG_MARK_FAILED);
+      context.drawImage(session.image, 0, 0);
+      const operations = markOperations(session);
+      if (operations.length) {
+        layer = document.createElement('canvas');
+        layer.width = session.width; layer.height = session.height;
+        const layerContext = layer.getContext('2d');
+        if (!layerContext) throw new Error(texts.IMG_MARK_FAILED);
+        paintMarks(layer, layerContext, session, operations);
+        context.drawImage(layer, 0, 0);
+      }
+      // Visibility is preview-only. PNG export never includes checkerboard UI.
+      const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+      if (markSession !== session) return;
+      if (!blob || !blob.size || blob.type !== 'image/png') throw new Error(texts.IMG_MARK_FAILED);
+      validateImageBlob(blob);
+      const ref = session.reference;
+      if (ref ? !references.includes(ref) || ref.url !== session.source : selectedImage !== session.source) {
+        throw new Error(texts.IMG_MARK_SOURCE_CHANGED);
+      }
+      const annotation = {sourceBlob: session.sourceBlob, history: session.history.slice(), index: session.index};
+      if (ref) {
+        const url = URL.createObjectURL(blob);
+        const previewURL = URL.createObjectURL(blob);
+        URL.revokeObjectURL(ref.url);
+        ref.blob = blob; ref.url = url; ref.annotation = annotation;
+        renderReferences();
+        showImage(previewURL, annotation);
+        message(byId('qwen-reference-status'), texts.IMG_MARK_READY);
+      } else showImage(URL.createObjectURL(blob), annotation);
+      message(status, texts.IMG_MARK_READY);
+      finishMark();
+    } catch (error) {
+      if (markSession === session) {
+        const known = [texts.IMG_MARK_FAILED, texts.IMG_MARK_SOURCE_CHANGED,
+          texts.IMG_ERROR_IMAGE_LIMIT, texts.IMG_ERROR_IMAGE_INVALID];
+        message(markStatus, known.includes(error.message) ? error.message : texts.IMG_MARK_FAILED, true);
+        session.applying = false;
+        markUpdateControls();
+      }
+    } finally {
+      for (const canvas of [output, layer]) if (canvas) canvas.width = canvas.height = 1;
+    }
+  }
+
+  byId('image-mark-open').addEventListener('click', event => openMark(selectedImage, null, event.currentTarget));
+  for (const button of markTools) button.addEventListener('click', () => {
+    if (!markSession || markSession.applying || markSession.live) return;
+    markTool = button.dataset.markTool;
+    message(markStatus, '');
+    markUpdateControls();
+  });
+  for (const button of markSwatches) button.addEventListener('click', () => {
+    markColor.value = button.dataset.markColor;
+    markUpdateControls();
+  });
+  for (const id of ['image-mark-color', 'image-mark-width', 'image-mark-opacity', 'image-mark-font']) {
+    byId(id).addEventListener('input', markUpdateControls);
+  }
+  markVisible.addEventListener('change', () => { markUpdateControls(); markDrawPreview(); });
+  byId('image-mark-undo').addEventListener('click', () => markHistoryMove(-1));
+  byId('image-mark-redo').addEventListener('click', () => markHistoryMove(1));
+  byId('image-mark-clear').addEventListener('click', () => {
+    if (markSession && !markSession.live && markOperations().length) markCommit([]);
+  });
+  byId('image-mark-apply').addEventListener('click', applyMark);
+  byId('image-mark-cancel').addEventListener('click', () => {
+    if (!markSession?.applying) finishMark();
+  });
+  markDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (!markSession?.applying) finishMark();
+  });
+  markDialog.addEventListener('close', () => {
+    if (!markDialog.open && markSession) finishMark();
+  });
+  markDialog.addEventListener('keydown', event => {
+    if (event.target.matches?.('input, textarea, select')) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      if (event.key.toLowerCase() === 'z') {
+        event.preventDefault(); markHistoryMove(event.shiftKey ? 1 : -1);
+      } else if (event.key.toLowerCase() === 'y') {
+        event.preventDefault(); markHistoryMove(1);
+      }
+    }
+  });
 
   function clearImage() {
     imageLoadVersion++;
     if (selectedImage.startsWith('blob:')) URL.revokeObjectURL(selectedImage);
     selectedImage = '';
+    selectedAnnotation = null;
     byId('result-image').removeAttribute('src');
     byId('result-image').hidden = true;
     byId('placeholder').hidden = false;
@@ -174,11 +1156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     probe.src = url;
   });
 
-  byId('image_size').addEventListener('change', () => {
-    const [width, height] = byId('image_size').value.split('x');
-    byId('width').value = width;
-    byId('height').value = height;
-  });
+  sizeSelect.addEventListener('change', updateSizes);
 
   function updateRanges() {
     ['steps', 'cfg_scale', 'denoising_strength'].forEach(id => {
@@ -221,9 +1199,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function rememberProfile() {
-    profiles.set(currentBackend, Object.fromEntries(
-      fields.map(id => [id, byId(id).value])
-    ));
+    const values = Object.fromEntries(fields.map(id => [id, byId(id).value]));
+    if (currentBackend === 'qwen2') {
+      values.transparent_background = byId('transparent_background').checked;
+      values.vae_tiling = byId('vae_tiling').checked;
+      values.vae_tile_size = byId('vae_tile_size').value;
+    }
+    profiles.set(currentBackend, values);
   }
 
   function fillSelect(id, values, preferred = '') {
@@ -272,11 +1254,15 @@ document.addEventListener('DOMContentLoaded', () => {
     fields.forEach(id => {
       if (byId(id).tagName !== 'SELECT') byId(id).value = values[id];
     });
-    byId('image_size').value = values.width + 'x' + values.height;
+    loadSizes(backend, values.width + 'x' + values.height);
     byId('image_count').querySelector('[value="6"]').disabled = !forge;
     byId('image_count').querySelector('[value="6"]').hidden = !forge;
     byId('image_count').value = !forge && values.image_count === '6' ? '1' : (values.image_count || '1');
     byId('qwen-batch-note').hidden = forge;
+    byId('transparent_background').checked = !forge && values.transparent_background === true;
+    byId('vae_tiling').checked = !forge && values.vae_tiling === true;
+    byId('vae_tile_size').value = values.vae_tile_size || '256';
+    updateEditing();
     byId('upscale_factor').value = values.upscale_factor || '2';
     updateRanges();
 
@@ -294,19 +1280,20 @@ document.addEventListener('DOMContentLoaded', () => {
       message(status, error.message || texts.IMG_ERROR_CAPABILITIES, true);
     } finally {
       if (version === optionsVersion) {
-        startButton.disabled = !optionsReady || generating;
-        byId('image_count').disabled = !optionsReady || generating;
+        startButton.disabled = !optionsReady || generating || preparing;
+        byId('image_count').disabled = !optionsReady || generating || preparing;
         updateEditing();
       }
     }
   }
 
-  function showImage(url) {
+  function showImage(url, annotation = null) {
     imageLoadVersion++;
     if (selectedImage.startsWith('blob:') && selectedImage !== url) {
       URL.revokeObjectURL(selectedImage);
     }
     selectedImage = url;
+    selectedAnnotation = annotation;
     const image = byId('result-image');
     image.src = url;
     image.hidden = false;
@@ -656,6 +1643,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (payload.backend === 'forge') {
       payload.model = byId('modelSelect').value;
       payload.scheduler = byId('scheduler').value;
+    } else {
+      payload.transparent_background = byId('transparent_background').checked;
+      payload.vae_tiling = byId('vae_tiling').checked;
+      if (payload.vae_tiling) payload.vae_tile_size = Number(byId('vae_tile_size').value);
     }
 
     payload.mode = upscaling ? 'upscale'
@@ -667,7 +1658,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (payload.mode === 'img2img' || upscaling) {
-      if (!selectedImage) {
+      const multiReference = payload.backend === 'qwen2' &&
+        payload.mode === 'img2img' && references.length > 0;
+      if (!selectedImage && !multiReference) {
         message(status, texts.IMG_ERROR_IMAGE_MISSING, true);
         return;
       }
@@ -678,11 +1671,27 @@ document.addEventListener('DOMContentLoaded', () => {
       byId('image_count').disabled = true;
       updateEditing();
       try {
-        payload.init_image = await imageDataURL(selectedImage);
-        if (payload.backend === 'qwen2' && payload.mode === 'img2img') {
-          payload.init_image = await prepareQwenReference(
-            payload.init_image, payload.width, payload.height
-          );
+        if (multiReference) {
+          payload.reference_images = [];
+          let totalBytes = 0, totalEncoded = 0;
+          for (const ref of references) {
+            const encoded = await prepareQwenReference(
+              ref.url, payload.width, payload.height
+            );
+            totalBytes += decodedBytes(encoded);
+            totalEncoded += encoded.length;
+            if (totalBytes > maxReferenceBytes || totalEncoded > maxReferenceEncoded) {
+              throw new Error(texts.IMG_REFERENCE_TOTAL_LIMIT);
+            }
+            payload.reference_images.push(encoded);
+          }
+        } else {
+          payload.init_image = await imageDataURL(selectedImage);
+          if (payload.backend === 'qwen2' && payload.mode === 'img2img') {
+            payload.init_image = await prepareQwenReference(
+              payload.init_image, payload.width, payload.height
+            );
+          }
         }
       } catch (error) {
         message(status, error.message || texts.IMG_ERROR_IMAGE_INVALID, true);
@@ -833,6 +1842,116 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tab.dataset.tab === 'gallery') refreshGallery();
       if (tab.dataset.tab === 'settings') refreshImageLog();
     });
+  });
+
+  document.querySelectorAll('[data-runtime-backend]').forEach(settings => {
+    const backend = settings.dataset.runtimeBackend;
+    const launch = settings.querySelector('[data-launch-settings]');
+    const defaults = launch ? JSON.parse(launch.dataset.defaults) : null;
+    const field = name => settings.elements.namedItem(name);
+    const input = field('timeout');
+    const output = settings.querySelector('output[for="' + input.id + '"]');
+    const target = settings.querySelector('.image-runtime-status');
+    let saving = false;
+
+    const readLaunch = () => defaults && Object.fromEntries(Object.keys(defaults).map(name => {
+      const control = field(name);
+      return [name, control.type === 'checkbox' ? control.checked :
+        control.type === 'range' ? Number(control.value) : control.value];
+    }));
+    const setLaunch = values => {
+      for (const name of Object.keys(defaults)) {
+        const control = field(name);
+        if (control.type === 'checkbox') control.checked = values[name];
+        else control.value = String(values[name]);
+      }
+    };
+    const sync = () => {
+      output.value = input.value;
+      if (launch && backend === 'qwen2') {
+        launch.querySelector('output').value = String(Number(field('vram_half_gib').value) / 2);
+        field('cache_type').disabled = saving || !field('prefix_cache').checked;
+      }
+    };
+    let savedLaunch = readLaunch();
+    let savedTimeout = Number(input.value);
+    const changed = () => {
+      if (!saving) { sync(); message(target, ''); }
+    };
+    settings.addEventListener('input', changed);
+    settings.addEventListener('change', changed);
+    settings.querySelector('.image-runtime-reset').addEventListener('click', () => {
+      if (saving) return;
+      if (defaults) setLaunch(defaults);
+      input.value = input.dataset.default;
+      sync();
+      message(target, '');
+    });
+    const save = payload => request('/server', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        csrf_token: document.querySelector('meta[name="csrf-token"]').content,
+        backend,
+        ...payload
+      })
+    });
+    settings.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (saving) return;
+      const values = readLaunch();
+      const timeout = Number(input.value);
+      const launchChanged = JSON.stringify(values) !== JSON.stringify(savedLaunch);
+      const timeoutChanged = timeout !== savedTimeout;
+      if (!launchChanged && !timeoutChanged) {
+        message(target, texts.IMG_SETTINGS_NO_CHANGES);
+        return;
+      }
+
+      const controls = [...settings.elements].filter(control => control.matches('input, select, button'));
+      const originalDisabled = controls.map(control => control.disabled);
+      saving = true;
+      controls.forEach(control => { control.disabled = true; });
+      message(target, texts.IMG_SERVER_WORKING);
+      const results = [];
+      let hadError = false;
+      try {
+        // Launch and timeout use separate stores. Attempt both changed groups,
+        // retain successful saves, and retry only the failed group next time.
+        if (launchChanged) {
+          try {
+            const data = await save({
+              action: backend === 'qwen2' ? 'save-qwen-launch' : 'save-forge-launch',
+              settings: values
+            });
+            setLaunch(data.settings);
+            savedLaunch = readLaunch();
+            results.push(texts.IMG_LAUNCH_SETTINGS + ': ' + data.message);
+          } catch (error) {
+            hadError = true;
+            results.push(texts.IMG_LAUNCH_SETTINGS + ': ' + (error.message ||
+              (backend === 'qwen2' ? texts.IMG_LAUNCH_ERROR : texts.IMG_FORGE_LAUNCH_ERROR)));
+          }
+        }
+        if (timeoutChanged) {
+          try {
+            const data = await save({action: 'save-timeout', timeout});
+            input.value = String(data.timeout);
+            savedTimeout = Number(input.value);
+            results.push(texts.IMG_RUNTIME_SETTINGS + ': ' + data.message);
+          } catch (error) {
+            hadError = true;
+            results.push(texts.IMG_RUNTIME_SETTINGS + ': ' + (error.message || texts.IMG_SERVER_CONTROL_ERROR));
+          }
+        }
+        message(target, results.join(' · '), hadError);
+      } finally {
+        saving = false;
+        controls.forEach((control, index) => { control.disabled = originalDisabled[index]; });
+        sync();
+      }
+    });
+    sync();
   });
 
   document.querySelectorAll('[data-server-action]').forEach(button => {

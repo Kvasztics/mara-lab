@@ -1,6 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
+# Only this fixed action and service may write the managed Qwen configuration.
+# The separate root-owned Python helper independently validates all typed values.
+if [[ ( $# -eq 8 || $# -eq 9 ) && $1 == configure-qwen && $2 == qwen-image ]]; then
+    exec /usr/bin/python3 -I /usr/local/libexec/mara-qwen-launch.py configure "${@:3}"
+fi
+
+# Separate allowlisted operation for the Forge launcher; no arbitrary commands.
+if [[ $# -eq 10 && $1 == configure-forge && $2 == sd-forge ]]; then
+    exec /usr/bin/python3 -I /usr/local/libexec/mara-forge-launch.py configure "${@:3}"
+fi
+
 if [[ $# -ne 2 ]]; then
     echo 'Usage: mara-service start|stop|status SERVICE; mara-service logs ollama' >&2
     exit 2

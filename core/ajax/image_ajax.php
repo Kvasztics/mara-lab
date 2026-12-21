@@ -5,6 +5,8 @@ namespace mara\core\ajax;
 
 use mara\core\User;
 use mara\core\integration\ImageGenerator;
+use mara\core\integration\ImageRuntimeSettings;
+use mara\core\integration\ImageSizes;
 
 final class image_ajax
 {
@@ -58,11 +60,12 @@ final class image_ajax
                 throw new \InvalidArgumentException();
             }
 
+            $prompt = \mara\core\integration\QwenGenerationSettings::applyTransparentBackground($data, $backend, $prompt);
+            $prompt = \mara\core\integration\QwenGenerationSettings::applyVaeTiling($data, $backend, $prompt);
+
             $request = [];
             foreach ([
                 'steps' => [1, 150],
-                'width' => [256, 1536],
-                'height' => [256, 1536],
                 'seed' => [-1, 2147483647],
             ] as $key => [$min, $max]) {
                 $value = $data[$key] ?? null;
@@ -72,9 +75,13 @@ final class image_ajax
                 $request[$key] = $value;
             }
 
-            if ($request['width'] % 32 || $request['height'] % 32) {
+            $width = $data['width'] ?? null;
+            $height = $data['height'] ?? null;
+            if (!ImageSizes::valid($backend, $width, $height)) {
                 throw new \InvalidArgumentException();
             }
+            $request['width'] = $width;
+            $request['height'] = $height;
 
             $cfg = $data['cfg_scale'] ?? null;
             if (
@@ -142,33 +149,28 @@ final class image_ajax
                 throw new \InvalidArgumentException();
             }
 
+            if (array_key_exists('reference_images', $data) &&
+                ($backend !== 'qwen2' || $mode !== 'img2img')) {
+                throw new \InvalidArgumentException();
+            }
+
             if ($mode === 'img2img') {
-                $input = $data['init_image'] ?? null;
-                if (!is_string($input) || $input === '') {
-                    throw new \InvalidArgumentException();
-                }
-
-                $input = \mara\core\integration\ImageInput::normalize($input);
-
                 if ($backend === 'qwen2') {
-                    $size = $request['width'] . 'x' . $request['height'];
-                    if (!in_array($size, ['512x512','768x768','1024x1024','992x992','1152x864','832x1216','1216x832','1024x576','576x1024'], true)) {
+                    if (!ImageSizes::validQwenReference($request['width'], $request['height'])) {
                         throw new \InvalidArgumentException();
                     }
 
-                    $info = getimagesizefromstring(base64_decode($input, true));
-                    if (
-                        $info === false ||
-                        $info[0] !== $request['width'] ||
-                        $info[1] !== $request['height']
-                    ) {
-                        throw new \InvalidArgumentException();
-                    }
-
-                    $request['extra_images'] = [$input];
+                    $request['extra_images'] = \mara\core\integration\ImageInput::normalizeReferences(
+                        $data, $request['width'], $request['height']
+                    );
                     $request['ref_image_args'] = 'resize_before_vae=false';
                     $mode = 'txt2img';
                 } else {
+                    $input = $data['init_image'] ?? null;
+                    if (!is_string($input) || $input === '') {
+                        throw new \InvalidArgumentException();
+                    }
+                    $input = \mara\core\integration\ImageInput::normalize($input);
                     $denoising = $data['denoising_strength'] ?? null;
                     if (
                         (!is_int($denoising) && !is_float($denoising)) ||
@@ -209,7 +211,8 @@ final class image_ajax
                 'steps'=>$request['steps'] ?? 0,'seed'=>$request['seed'] ?? -1,
             ]);
             session_write_close();
-            @set_time_limit(630);
+            $timeout = ImageRuntimeSettings::timeout($backend);
+            @set_time_limit($timeout + 30);
 
             $started = microtime(true);
             $result = (new ImageGenerator())->generate(
@@ -218,7 +221,7 @@ final class image_ajax
                 $request,
                 DIR_ROOT . '/public/genimages/user_' . $userId,
                 '/genimages/user_' . $userId,
-                600,
+                $timeout,
                 $userId,
                 $jobId,
                 $mode
@@ -242,6 +245,8 @@ final class image_ajax
             $key = match ($error->getCode()) {
                 413 => 'IMG_ERROR_IMAGE_LIMIT',
                 422 => 'IMG_ERROR_IMAGE_INVALID',
+                460 => 'IMG_VAE_NATIVE_CONFLICT',
+                461 => 'IMG_REFERENCE_TOTAL_LIMIT',
                 default => 'IMG_ERROR_PARAMS',
             };
             $this->reply(['success' => false, 'error' => LANG[$key]]);
@@ -279,7 +284,7 @@ final class image_ajax
             $data = json_decode(
                 file_get_contents('php://input'), true, 512, JSON_THROW_ON_ERROR
             );
-            if (!is_array($data)) {
+            if (!is_array($data) || array_key_exists('reference_images', $data)) {
                 throw new \InvalidArgumentException();
             }
 
@@ -340,7 +345,8 @@ final class image_ajax
                 'width'=>$info[0]*$scale,'height'=>$info[1]*$scale,
             ]);
             session_write_close();
-            @set_time_limit(630);
+            $timeout = ImageRuntimeSettings::timeout('forge');
+            @set_time_limit($timeout + 30);
 
             if (
                 $upscaler === 'None' ||
@@ -366,7 +372,7 @@ final class image_ajax
                 ],
                 DIR_ROOT . '/public/genimages/user_' . $userId,
                 '/genimages/user_' . $userId,
-                600,
+                $timeout,
                 $userId,
                 $jobId,
                 'extra-single-image'
@@ -810,7 +816,7 @@ final class image_ajax
                 !is_string($backend) ||
                 !in_array($backend, ['qwen2', 'forge'], true) ||
                 !is_string($action) ||
-                !in_array($action, ['test', 'start', 'stop'], true)
+                !in_array($action, ['test', 'start', 'stop', 'save-timeout', 'save-qwen-launch', 'save-forge-launch'], true)
             ) {
                 throw new \InvalidArgumentException();
             }
@@ -820,6 +826,59 @@ final class image_ajax
                 $this->reply([
                     'success' => false,
                     'error' => LANG['IMG_SERVER_ADMIN_ONLY'],
+                ]);
+                return;
+            }
+
+            if ($action === 'save-qwen-launch') {
+                if ($backend !== 'qwen2') {
+                    throw new \InvalidArgumentException();
+                }
+                $settings = \mara\core\integration\QwenLaunchSettings::validate($data['settings'] ?? null);
+                if (\mara\core\integration\QwenLaunchSettings::read() === null) {
+                    throw new \RuntimeException('Managed Qwen launch is not installed.');
+                }
+                session_write_close();
+                $result = (new \mara\core\ServiceManager())->configureQwen($settings);
+                if (!$result['success']) {
+                    throw new \RuntimeException('Qwen launch configuration failed: ' . $result['output']);
+                }
+                $this->reply([
+                    'success' => true,
+                    'settings' => $settings,
+                    'message' => LANG['IMG_LAUNCH_SAVED'],
+                ]);
+                return;
+            }
+
+            if ($action === 'save-forge-launch') {
+                if ($backend !== 'forge') {
+                    throw new \InvalidArgumentException();
+                }
+                $settings = \mara\core\integration\ForgeLaunchSettings::validate($data['settings'] ?? null);
+                if (\mara\core\integration\ForgeLaunchSettings::read() === null) {
+                    throw new \RuntimeException('Managed Forge launch is not installed.');
+                }
+                session_write_close();
+                $result = (new \mara\core\ServiceManager())->configureForge($settings);
+                if (!$result['success']) {
+                    throw new \RuntimeException('Forge launch configuration failed: ' . $result['output']);
+                }
+                $this->reply([
+                    'success' => true,
+                    'settings' => $settings,
+                    'message' => LANG['IMG_LAUNCH_SAVED'],
+                ]);
+                return;
+            }
+
+            if ($action === 'save-timeout') {
+                $timeout = ImageRuntimeSettings::validateTimeout($data['timeout'] ?? null);
+                (new \mara\core\Settings())->saveImageTimeout($backend, $timeout);
+                $this->reply([
+                    'success' => true,
+                    'timeout' => $timeout,
+                    'message' => LANG['IMG_RUNTIME_SAVED'],
                 ]);
                 return;
             }
@@ -890,7 +949,12 @@ final class image_ajax
             http_response_code(500);
             $this->reply([
                 'success' => false,
-                'error' => LANG['IMG_SERVER_CONTROL_ERROR'],
+                'error' => LANG[match ($action ?? '') {
+                    'save-timeout' => 'IMAGE_ERROR_SETTINGS_SAVE',
+                    'save-qwen-launch' => 'IMG_LAUNCH_ERROR',
+                    'save-forge-launch' => 'IMG_FORGE_LAUNCH_ERROR',
+                    default => 'IMG_SERVER_CONTROL_ERROR',
+                }],
             ]);
         }
     }

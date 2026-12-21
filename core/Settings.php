@@ -90,6 +90,13 @@ final class Settings
         $this->saveGroupValues('system', $values);
     }
 
+    public function saveImageTimeout(string $backend, int $timeout): void
+    {
+        $key = \mara\core\integration\ImageRuntimeSettings::timeoutKey($backend);
+        $value = \mara\core\integration\ImageRuntimeSettings::validateTimeout($timeout);
+        $this->saveGroupValues('system', [$key => (string)$value]);
+    }
+
     private function saveGroupValues(string $group, array $values): void
     {
         $this->DB->begin_transaction();

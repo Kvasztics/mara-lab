@@ -20,6 +20,23 @@ final class ServiceManager
             throw new \InvalidArgumentException('Invalid service identifier.');
         }
 
+        return $this->execute([$action, $service], $timeout);
+    }
+
+    public function configureQwen(array $settings): array
+    {
+        $arguments = \mara\core\integration\QwenLaunchSettings::helperArguments($settings);
+        return $this->execute(['configure-qwen', 'qwen-image', ...$arguments], 15);
+    }
+
+    public function configureForge(array $settings): array
+    {
+        $arguments = \mara\core\integration\ForgeLaunchSettings::helperArguments($settings);
+        return $this->execute(['configure-forge', 'sd-forge', ...$arguments], 15);
+    }
+
+    private function execute(array $arguments, int $timeout): array
+    {
         if (!is_executable(self::HELPER)) {
             throw new \RuntimeException('Service helper is unavailable.');
         }
@@ -33,7 +50,7 @@ final class ServiceManager
 
         try {
             $process = proc_open(
-                ['/usr/bin/sudo', '-n', self::HELPER, $action, $service],
+                ['/usr/bin/sudo', '-n', self::HELPER, ...$arguments],
                 [
                     0 => ['file', '/dev/null', 'r'],
                     1 => $output,

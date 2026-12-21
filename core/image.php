@@ -30,6 +30,10 @@ final class image
                 ),
                 'backend' => $backend,
                 'csrfToken' => $_SESSION['image_csrf_token'],
+                'qwenLaunch' => User::isAdmin()
+                    ? \mara\core\integration\QwenLaunchSettings::read() : null,
+                'forgeLaunch' => User::isAdmin()
+                    ? \mara\core\integration\ForgeLaunchSettings::read() : null,
             ],
         ]);
     }

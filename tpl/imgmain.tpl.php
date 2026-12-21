@@ -17,11 +17,17 @@ foreach ([
     'IMG_SERVER_READY', 'IMG_SERVER_UNAVAILABLE',
     'IMG_SERVER_START_SENT', 'IMG_SERVER_STOP_SENT',
     'IMG_SERVER_WORKING', 'IMG_SERVER_CONTROL_ERROR',
-    'IMG_SERVER_STARTING', 'IMG_SERVER_START_TIMEOUT',
+    'IMG_SERVER_STARTING', 'IMG_SERVER_START_TIMEOUT', 'IMG_LAUNCH_ERROR', 'IMG_FORGE_LAUNCH_ERROR',
+    'IMG_LAUNCH_SETTINGS', 'IMG_RUNTIME_SETTINGS', 'IMG_SETTINGS_NO_CHANGES',
     'IMG_GEN_START', 'IMG_GEN_STOP', 'IMG_STOPPING',
     'IMG_CANCELLED', 'IMG_ERROR_INTERRUPT', 'IMG_ERROR_BACKEND_BUSY',
     'IMG_DELETE', 'IMG_DELETED', 'IMG_ERROR_DELETE', 'IMG_DELETE_CONFIRM',
     'IMG_ERROR_IMAGE_MISSING', 'IMG_ERROR_IMAGE_INVALID', 'IMG_ERROR_IMAGE_LIMIT',
+    'IMG_REFERENCE_COUNT_LIMIT', 'IMG_REFERENCE_TOTAL_LIMIT',
+    'IMG_REFERENCE_PREVIEW', 'IMG_REFERENCE_REMOVE', 'IMG_REFERENCE_LEFT', 'IMG_REFERENCE_RIGHT',
+    'IMG_CROP', 'IMG_CROP_LOADING', 'IMG_CROP_FAILED', 'IMG_CROP_READY', 'IMG_CROP_SOURCE_CHANGED',
+    'IMG_MARK', 'IMG_MARK_LOADING', 'IMG_MARK_FAILED', 'IMG_MARK_READY',
+    'IMG_MARK_SOURCE_CHANGED', 'IMG_MARK_LIMIT', 'IMG_MARK_TEXT_MISSING', 'IMG_MARK_PALETTE_CUSTOM',
     'IMG_UPSCALING', 'IMG_UPSCALE_READY', 'IMG_ERROR_UPSCALE', 'IMG_ERROR_UPSCALE_SIZE',
 ] as $key) {
     $imageTexts[$key] = LANG[$key];
@@ -50,8 +56,12 @@ foreach ([
     </div>
     <input type="file" id="image-upload"
            accept="image/png,image/jpeg,image/webp" hidden>
-    <a id="image-download" class="image-link" target="_blank"
-       rel="noopener" hidden><?= $escape(LANG['IMG_DOWNLOAD']) ?></a>
+    <div class="image-preview-actions">
+      <a id="image-download" class="image-link" target="_blank"
+         rel="noopener" hidden><?= $escape(LANG['IMG_DOWNLOAD']) ?></a>
+      <button type="button" class="image-button" id="image-crop-open" hidden disabled><?= $escape(LANG['IMG_CROP']) ?></button>
+      <button type="button" class="image-button" id="image-mark-open" hidden disabled><?= $escape(LANG['IMG_MARK']) ?></button>
+    </div>
     <div id="batchGallery" class="image-thumbnails"></div>
   </section>
 
@@ -83,12 +93,12 @@ foreach ([
 
         <div class="form-group">
           <label for="prompt"><?= $escape(LANG['IMG_POS_PROMPT']) ?></label>
-          <textarea id="prompt" name="prompt" required rows="5"></textarea>
+          <textarea id="prompt" name="prompt" required rows="3"></textarea>
         </div>
 
         <div class="form-group">
           <label for="negative_prompt"><?= $escape(LANG['IMG_NEG_PROMPT']) ?></label>
-          <textarea id="negative_prompt" name="negative_prompt" rows="3"></textarea>
+          <textarea id="negative_prompt" name="negative_prompt" rows="2"></textarea>
         </div>
 
         <div class="form-group" data-forge-only hidden>
@@ -136,16 +146,18 @@ foreach ([
           <div class="form-group">
             <label for="image_size"><?= $escape(LANG['IMG_IMAGE_SIZE']) ?></label>
             <select id="image_size" name="image_size">
-              <option value="512x512">512 × 512 (1:1)</option>
-              <option value="768x768">768 × 768 (1:1)</option>
-              <option value="1024x1024" selected>1024 × 1024 (1:1)</option>
-              <option value="992x992">992 × 992 (1:1)</option>
-              <option value="1152x864">1152 × 864 (4:3)</option>
-              <option value="832x1216">832 × 1216 (13:19)</option>
-              <option value="1216x832">1216 × 832 (19:13)</option>
-              <option value="1024x576">1024 × 576 (16:9)</option>
-              <option value="576x1024">576 × 1024 (9:16)</option>
+              <?php foreach (\mara\core\integration\ImageSizes::COMMON as $size => $ratio):
+                  [$sizeWidth, $sizeHeight] = explode('x', $size); ?>
+                <option value="<?= $escape($size) ?>" <?= $size === '1024x1024' ? 'selected' : '' ?>><?= $escape($sizeWidth . ' × ' . $sizeHeight . ' (' . $ratio . ')') ?></option>
+              <?php endforeach; ?>
+              <optgroup id="qwen-large-sizes" label="<?= $escape(LANG['IMG_QWEN_LARGE_SIZES']) ?>" <?= $backend === 'qwen2' ? '' : 'hidden disabled' ?>>
+                <?php foreach (\mara\core\integration\ImageSizes::QWEN_LARGE as $size => $ratio):
+                    [$sizeWidth, $sizeHeight] = explode('x', $size); ?>
+                  <option value="<?= $escape($size) ?>"><?= $escape($sizeWidth . ' × ' . $sizeHeight . ' (' . $ratio . ')') ?></option>
+                <?php endforeach; ?>
+              </optgroup>
             </select>
+            <small id="qwen-large-size-note" hidden><?= $escape(LANG['IMG_QWEN_LARGE_NOTE']) ?></small>
             <input type="hidden" id="width" name="width" value="1024">
             <input type="hidden" id="height" name="height" value="1024">
           </div>
@@ -175,6 +187,52 @@ foreach ([
               <output id="denoising_strength-value" for="denoising_strength">0.55</output>
             </div>
           </div>
+        </div>
+
+        <section class="image-edit-controls image-reference-controls" id="qwen-reference-controls"
+                 data-max-count="<?= \mara\core\integration\ImageInput::MAX_REFERENCES ?>"
+                 data-max-bytes="<?= \mara\core\integration\ImageInput::MAX_REFERENCE_BYTES ?>"
+                 data-max-encoded="<?= \mara\core\integration\ImageInput::MAX_REFERENCE_ENCODED ?>" hidden>
+          <div class="image-reference-heading">
+            <strong><?= $escape(LANG['IMG_REFERENCES']) ?></strong>
+            <output id="qwen-reference-count">0 / <?= \mara\core\integration\ImageInput::MAX_REFERENCES ?></output>
+          </div>
+          <div class="image-reference-actions">
+            <button type="button" class="image-button" id="qwen-reference-add"><?= $escape(LANG['IMG_REFERENCE_ADD']) ?></button>
+            <input type="file" id="qwen-reference-files" accept="image/png,image/jpeg,image/webp" multiple hidden>
+            <button type="button" class="image-button" id="qwen-reference-current"><?= $escape(LANG['IMG_REFERENCE_CURRENT']) ?></button>
+            <button type="button" class="image-button" id="qwen-reference-clear"><?= $escape(LANG['IMG_REFERENCE_CLEAR']) ?></button>
+          </div>
+          <div id="qwen-reference-list" class="image-reference-list"></div>
+          <small><?= $escape(LANG['IMG_REFERENCE_NOTE']) ?></small>
+          <small id="qwen-reference-memory" hidden><?= $escape(LANG['IMG_REFERENCE_MEMORY']) ?></small>
+          <div id="qwen-reference-status" role="status" aria-live="polite"></div>
+        </section>
+
+        <div class="image-edit-controls" id="qwen-rgba-controls" <?= $backend === 'qwen2' ? '' : 'hidden' ?>>
+          <label class="image-mode-toggle" for="transparent_background">
+            <span><?= $escape(LANG['IMG_TRANSPARENT_BACKGROUND']) ?></span>
+            <input type="checkbox" id="transparent_background" role="switch" disabled>
+            <span class="image-switch" aria-hidden="true"></span>
+          </label>
+          <small id="qwen-rgba-note" hidden><?= $escape(LANG['IMG_TRANSPARENT_NOTE']) ?></small>
+        </div>
+
+        <div class="image-edit-controls" id="qwen-vae-controls" <?= $backend === 'qwen2' ? '' : 'hidden' ?>>
+          <label class="image-mode-toggle" for="vae_tiling">
+            <span><?= $escape(LANG['IMG_VAE_TILING']) ?></span>
+            <input type="checkbox" id="vae_tiling" role="switch" disabled>
+            <span class="image-switch" aria-hidden="true"></span>
+          </label>
+          <div class="form-group" id="vae-tile-size-group" hidden>
+            <label for="vae_tile_size"><?= $escape(LANG['IMG_VAE_TILE_SIZE']) ?></label>
+            <select id="vae_tile_size" disabled>
+              <?php foreach (\mara\core\integration\QwenGenerationSettings::TILE_SIZES as $tileSize): ?>
+                <option value="<?= $tileSize ?>" <?= $tileSize === \mara\core\integration\QwenGenerationSettings::DEFAULT_TILE_SIZE ? 'selected' : '' ?>><?= $tileSize ?> × <?= $tileSize ?> px</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <small><?= $escape(LANG['IMG_VAE_TILING_NOTE']) ?></small>
         </div>
 
         <button type="submit" class="btn-start" id="startBtn">
@@ -242,6 +300,149 @@ foreach ([
 
           <p id="server-status-<?= $escape($serverBackend) ?>"
              role="status" aria-live="polite"></p>
+
+          <?php if (\mara\core\User::isAdmin()):
+              $runtimeClass = \mara\core\integration\ImageRuntimeSettings::class;
+              $timeout = $runtimeClass::timeout($serverBackend);
+              $timeoutDefault = $runtimeClass::defaultTimeout($serverBackend);
+          ?>
+            <form class="image-server-settings" data-runtime-backend="<?= $escape($serverBackend) ?>">
+
+              <?php if ($serverBackend === 'qwen2'): ?>
+                <?php if (isset($qwenLaunch)):
+                    $launch = $qwenLaunch['settings'];
+                    $defaultsJson = json_encode($qwenLaunch['defaults'], JSON_THROW_ON_ERROR);
+                ?>
+                  <section class="image-runtime-settings image-launch-settings" id="qwen-launch-settings" data-launch-settings
+                        data-defaults="<?= $escape($defaultsJson) ?>">
+                    <h3><?= $escape(LANG['IMG_LAUNCH_SETTINGS']) ?></h3>
+                    <div class="form-group image-range-group">
+                      <label for="qwen-vram"><?= $escape(LANG['IMG_LAUNCH_VRAM']) ?></label>
+                      <div class="image-range">
+                        <input type="range" id="qwen-vram" name="vram_half_gib" min="2" max="128" step="1"
+                               value="<?= $launch['vram_half_gib'] ?>">
+                        <output for="qwen-vram"><?= $launch['vram_half_gib'] / 2 ?></output><span>GiB</span>
+                      </div>
+                      <small><?= $escape(LANG['IMG_LAUNCH_VRAM_NOTE']) ?></small>
+                    </div>
+                    <?php foreach ([
+                        'cpu_offload' => 'IMG_LAUNCH_OFFLOAD',
+                        'diffusion_fa' => 'IMG_LAUNCH_FA',
+                        'prefix_cache' => 'IMG_LAUNCH_CACHE',
+                    ] as $key => $label): ?>
+                      <label class="image-mode-toggle" for="qwen-<?= $escape($key) ?>">
+                        <span><?= $escape(LANG[$label]) ?></span>
+                        <input type="checkbox" role="switch" id="qwen-<?= $escape($key) ?>"
+                               name="<?= $escape($key) ?>" <?= $launch[$key] ? 'checked' : '' ?>>
+                        <span class="image-switch" aria-hidden="true"></span>
+                      </label>
+                    <?php endforeach; ?>
+                    <div class="form-group">
+                      <label for="qwen-cache-type"><?= $escape(LANG['IMG_LAUNCH_CACHE_TYPE']) ?></label>
+                      <select id="qwen-cache-type" name="cache_type" <?= $launch['prefix_cache'] ? '' : 'disabled' ?>>
+                        <?php foreach (\mara\core\integration\QwenLaunchSettings::CACHE_TYPES as $type): ?>
+                          <option value="<?= $escape($type) ?>" <?= $launch['cache_type'] === $type ? 'selected' : '' ?>><?= $escape($type === 'auto' ? LANG['IMG_LAUNCH_AUTO'] : $type) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="qwen-rng"><?= $escape(LANG['IMG_LAUNCH_RNG']) ?></label>
+                      <select id="qwen-rng" name="rng">
+                        <?php foreach (\mara\core\integration\QwenLaunchSettings::RNG_TYPES as $rng): ?>
+                          <option value="<?= $escape($rng) ?>" <?= $launch['rng'] === $rng ? 'selected' : '' ?>><?= $escape($rng === 'auto' ? LANG['IMG_LAUNCH_AUTO'] : ($rng === 'std_default' ? 'std_default' : strtoupper($rng))) ?></option>
+                        <?php endforeach; ?>
+                      </select>
+                      <small><?= $escape(LANG['IMG_LAUNCH_RNG_NOTE']) ?></small>
+                    </div>
+                    <label class="image-mode-toggle" for="qwen-verbose">
+                      <span><?= $escape(LANG['IMG_LAUNCH_VERBOSE']) ?></span>
+                      <input type="checkbox" id="qwen-verbose" name="verbose" role="switch" <?= $launch['verbose'] ? 'checked' : '' ?>>
+                      <span class="image-switch" aria-hidden="true"></span>
+                    </label>
+                    <p class="image-launch-note"><?= $escape(LANG['IMG_LAUNCH_NOTE']) ?></p>
+                  </section>
+                <?php else: ?>
+                  <p class="image-launch-note"><?= $escape(LANG['IMG_LAUNCH_NOT_INSTALLED']) ?></p>
+                <?php endif; ?>
+              <?php endif; ?>
+
+              <?php if ($serverBackend === 'forge'): ?>
+                <?php if (isset($forgeLaunch)):
+                    $launch = $forgeLaunch['settings'];
+                    $defaultsJson = json_encode($forgeLaunch['defaults'], JSON_THROW_ON_ERROR);
+                    $modeLabels = [
+                        'vram_mode' => ['IMG_FORGE_VRAM', [
+                            'auto' => 'IMG_LAUNCH_AUTO', 'high' => 'IMG_FORGE_VRAM_HIGH',
+                            'normal' => 'IMG_FORGE_VRAM_NORMAL', 'low' => 'IMG_FORGE_VRAM_LOW',
+                            'none' => 'IMG_FORGE_VRAM_NONE',
+                        ]],
+                        'attention' => ['IMG_FORGE_ATTENTION', [
+                            'auto' => 'IMG_LAUNCH_AUTO', 'split' => 'IMG_FORGE_ATTN_SPLIT',
+                            'quad' => 'IMG_FORGE_ATTN_QUAD', 'pytorch' => 'IMG_FORGE_ATTN_PYTORCH',
+                        ]],
+                        'upcast' => ['IMG_FORGE_UPCAST', [
+                            'auto' => 'IMG_LAUNCH_AUTO', 'force' => 'IMG_FORGE_UPCAST_FORCE',
+                            'disable' => 'IMG_FORGE_UPCAST_DISABLE',
+                        ]],
+                    ];
+                ?>
+                  <section class="image-runtime-settings image-launch-settings" id="forge-launch-settings" data-launch-settings
+                        data-defaults="<?= $escape($defaultsJson) ?>">
+                    <h3><?= $escape(LANG['IMG_LAUNCH_SETTINGS']) ?></h3>
+                    <?php foreach ($modeLabels as $key => [$label, $options]): ?>
+                      <div class="form-group">
+                        <label for="forge-<?= $escape($key) ?>"><?= $escape(LANG[$label]) ?></label>
+                        <select id="forge-<?= $escape($key) ?>" name="<?= $escape($key) ?>">
+                          <?php foreach ($options as $value => $optionLabel): ?>
+                            <option value="<?= $escape($value) ?>" <?= $launch[$key] === $value ? 'selected' : '' ?>><?= $escape(LANG[$optionLabel]) ?></option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+                    <?php endforeach; ?>
+                    <?php foreach ([
+                        'offload' => 'IMG_FORGE_OFFLOAD',
+                        'cuda_malloc' => 'IMG_FORGE_MALLOC',
+                        'cuda_stream' => 'IMG_FORGE_STREAM',
+                        'pin_shared_memory' => 'IMG_FORGE_PIN',
+                        'disable_xformers' => 'IMG_FORGE_DISABLE_XFORMERS',
+                    ] as $key => $label): ?>
+                      <label class="image-mode-toggle" for="forge-<?= $escape($key) ?>">
+                        <span><?= $escape(LANG[$label]) ?></span>
+                        <input type="checkbox" role="switch" id="forge-<?= $escape($key) ?>"
+                               name="<?= $escape($key) ?>" <?= $launch[$key] ? 'checked' : '' ?>>
+                        <span class="image-switch" aria-hidden="true"></span>
+                      </label>
+                    <?php endforeach; ?>
+                    <small><?= $escape(LANG['IMG_FORGE_OPT_NOTE']) ?></small>
+                    <p class="image-launch-note"><?= $escape(LANG['IMG_LAUNCH_NOTE']) ?></p>
+                  </section>
+                <?php else: ?>
+                  <p class="image-launch-note"><?= $escape(LANG['IMG_FORGE_NOT_INSTALLED']) ?></p>
+                <?php endif; ?>
+              <?php endif; ?>
+
+              <section class="image-runtime-settings">
+                <h3><?= $escape(LANG['IMG_RUNTIME_SETTINGS']) ?></h3>
+                <div class="form-group image-range-group">
+                  <label for="runtime-timeout-<?= $escape($serverBackend) ?>"><?= $escape(LANG['IMG_RUNTIME_TIMEOUT']) ?></label>
+                  <div class="image-range">
+                    <input type="range" id="runtime-timeout-<?= $escape($serverBackend) ?>"
+                           name="timeout" min="<?= $runtimeClass::MIN_TIMEOUT ?>"
+                           max="<?= $runtimeClass::MAX_TIMEOUT ?>" step="<?= $runtimeClass::TIMEOUT_STEP ?>"
+                           value="<?= $timeout ?>" data-default="<?= $timeoutDefault ?>">
+                    <output for="runtime-timeout-<?= $escape($serverBackend) ?>"><?= $timeout ?></output>
+                    <span><?= $escape(LANG['IMG_SECONDS']) ?></span>
+                  </div>
+                  <small><?= $escape(LANG['IMG_RUNTIME_NOTE']) ?></small>
+                </div>
+              </section>
+              <div class="image-server-actions">
+                <button type="submit" class="image-button"><?= $escape(LANG['SAVE']) ?></button>
+                <button type="button" class="image-button image-runtime-reset"><?= $escape(LANG['IMG_RUNTIME_RESET']) ?></button>
+              </div>
+              <p class="image-runtime-status" role="status" aria-live="polite"></p>
+            </form>
+          <?php endif; ?>
         </div>
       <?php endforeach; ?>
 
@@ -273,6 +474,99 @@ foreach ([
     </section>
   </section>
 </main>
+<dialog id="image-crop-dialog" class="image-crop-dialog" aria-labelledby="image-crop-title">
+  <h2 id="image-crop-title"><?= $escape(LANG['IMG_CROP']) ?></h2>
+  <div class="image-crop-toolbar">
+    <label for="image-crop-ratio"><?= $escape(LANG['IMG_CROP_RATIO']) ?></label>
+    <select id="image-crop-ratio">
+      <option value="free"><?= $escape(LANG['IMG_CROP_FREE']) ?></option>
+      <option value="output"><?= $escape(LANG['IMG_CROP_OUTPUT_RATIO']) ?></option>
+      <option value="1:1">1:1</option>
+      <option value="4:3">4:3</option>
+      <option value="3:4">3:4</option>
+      <option value="16:9">16:9</option>
+      <option value="9:16">9:16</option>
+    </select>
+    <button type="button" class="image-button image-crop-secondary" id="image-crop-reset"><?= $escape(LANG['IMG_CROP_RESET']) ?></button>
+  </div>
+  <div class="image-crop-stage">
+    <canvas id="image-crop-canvas" width="1" height="1" aria-label="<?= $escape(LANG['IMG_CROP_SELECTION']) ?>"></canvas>
+  </div>
+  <div class="image-crop-coordinates">
+    <?php foreach (['x' => 'IMG_CROP_X', 'y' => 'IMG_CROP_Y', 'w' => 'IMG_CROP_WIDTH', 'h' => 'IMG_CROP_HEIGHT'] as $coordinate => $label): ?>
+      <div class="form-group">
+        <label for="image-crop-<?= $coordinate ?>"><?= $escape(LANG[$label]) ?> (px)</label>
+        <input type="number" id="image-crop-<?= $coordinate ?>" min="<?= in_array($coordinate, ['w', 'h'], true) ? 1 : 0 ?>" step="1" inputmode="numeric">
+      </div>
+    <?php endforeach; ?>
+  </div>
+  <small><?= $escape(LANG['IMG_CROP_NOTE']) ?></small>
+  <small id="image-crop-mark-note" hidden><?= $escape(LANG['IMG_CROP_MARK_NOTE']) ?></small>
+  <div id="image-crop-status" role="status" aria-live="polite"></div>
+  <div class="image-crop-actions">
+    <button type="button" class="image-button image-crop-secondary" id="image-crop-cancel"><?= $escape(LANG['IMG_CROP_CANCEL']) ?></button>
+    <button type="button" class="image-button" id="image-crop-apply"><?= $escape(LANG['IMG_CROP_APPLY']) ?></button>
+  </div>
+</dialog>
+
+<dialog id="image-mark-dialog" class="image-crop-dialog image-mark-dialog" aria-labelledby="image-mark-title">
+  <h2 id="image-mark-title"><?= $escape(LANG['IMG_MARK']) ?></h2>
+  <div class="image-mark-tools" role="group" aria-label="<?= $escape(LANG['IMG_MARK_TOOLS']) ?>">
+    <?php foreach (['pen' => 'IMG_MARK_PEN', 'ellipse' => 'IMG_MARK_ELLIPSE', 'rect' => 'IMG_MARK_RECT', 'arrow' => 'IMG_MARK_ARROW', 'eraser' => 'IMG_MARK_ERASER', 'text' => 'IMG_MARK_TEXT'] as $tool => $label): ?>
+      <button type="button" class="image-button image-mark-tool" data-mark-tool="<?= $tool ?>" aria-pressed="<?= $tool === 'pen' ? 'true' : 'false' ?>"><?= $escape(LANG[$label]) ?></button>
+    <?php endforeach; ?>
+  </div>
+  <div class="image-mark-options">
+    <div class="form-group" id="image-mark-color-group">
+      <label for="image-mark-color"><?= $escape(LANG['IMG_MARK_COLOR']) ?></label>
+      <div class="image-mark-palette">
+        <?php foreach (['#ff0000'=>'IMG_MARK_RED','#ffdc00'=>'IMG_MARK_YELLOW','#00a040'=>'IMG_MARK_GREEN','#168bff'=>'IMG_MARK_BLUE','#ffffff'=>'IMG_MARK_WHITE','#000000'=>'IMG_MARK_BLACK'] as $color => $name): ?>
+          <button type="button" class="image-mark-swatch" data-mark-color="<?= $color ?>"
+                  style="--swatch:<?= $color ?>" title="<?= $escape(LANG[$name]) ?>"
+                  aria-label="<?= $escape(LANG[$name]) ?>" aria-pressed="<?= $color === '#ff0000' ? 'true' : 'false' ?>"></button>
+        <?php endforeach; ?>
+        <input id="image-mark-color" type="color" value="#ff0000" title="<?= $escape(LANG['IMG_MARK_PALETTE_CUSTOM']) ?>" aria-label="<?= $escape(LANG['IMG_MARK_PALETTE_CUSTOM']) ?>">
+      </div>
+    </div>
+    <div class="form-group" id="image-mark-width-group">
+      <label for="image-mark-width"><?= $escape(LANG['IMG_MARK_WIDTH']) ?> (px)</label>
+      <div class="image-range"><input id="image-mark-width" type="range" min="1" max="40" step="1" value="6"><output id="image-mark-width-value" for="image-mark-width">6</output></div>
+    </div>
+    <div class="form-group" id="image-mark-opacity-group">
+      <label for="image-mark-opacity"><?= $escape(LANG['IMG_MARK_OPACITY']) ?> (%)</label>
+      <div class="image-range"><input id="image-mark-opacity" type="range" min="10" max="100" step="5" value="100"><output id="image-mark-opacity-value" for="image-mark-opacity">100</output></div>
+    </div>
+    <label class="image-mark-check" id="image-mark-fill-group" hidden>
+      <input id="image-mark-fill" type="checkbox"> <?= $escape(LANG['IMG_MARK_FILLED']) ?>
+    </label>
+    <div class="form-group" id="image-mark-text-group" hidden>
+      <label for="image-mark-text"><?= $escape(LANG['IMG_MARK_LABEL']) ?></label>
+      <input id="image-mark-text" type="text" maxlength="80" autocomplete="off" placeholder="<?= $escape(LANG['IMG_MARK_LABEL_PLACEHOLDER']) ?>">
+    </div>
+    <div class="form-group" id="image-mark-font-group" hidden>
+      <label for="image-mark-font"><?= $escape(LANG['IMG_MARK_FONT']) ?> (px)</label>
+      <div class="image-range"><input id="image-mark-font" type="range" min="12" max="128" step="2" value="36"><output id="image-mark-font-value" for="image-mark-font">36</output></div>
+    </div>
+  </div>
+  <div class="image-crop-stage">
+    <canvas id="image-mark-canvas" width="1" height="1" aria-label="<?= $escape(LANG['IMG_MARK_CANVAS']) ?>"></canvas>
+  </div>
+  <div class="image-mark-history">
+    <button type="button" class="image-button image-crop-secondary" id="image-mark-undo"><?= $escape(LANG['IMG_MARK_UNDO']) ?></button>
+    <button type="button" class="image-button image-crop-secondary" id="image-mark-redo"><?= $escape(LANG['IMG_MARK_REDO']) ?></button>
+    <button type="button" class="image-button image-crop-secondary" id="image-mark-clear"><?= $escape(LANG['IMG_MARK_CLEAR']) ?></button>
+    <label class="image-mark-check">
+      <input id="image-mark-visible" type="checkbox" checked> <?= $escape(LANG['IMG_MARK_VISIBLE']) ?>
+    </label>
+  </div>
+  <small><?= $escape(LANG['IMG_MARK_NOTE']) ?></small>
+  <div id="image-mark-status" role="status" aria-live="polite"></div>
+  <div class="image-crop-actions">
+    <button type="button" class="image-button image-crop-secondary" id="image-mark-cancel"><?= $escape(LANG['IMG_CROP_CANCEL']) ?></button>
+    <button type="button" class="image-button" id="image-mark-apply"><?= $escape(LANG['IMG_MARK_APPLY']) ?></button>
+  </div>
+</dialog>
+
 <?php require DIR_TPL . '/modals.tpl.php'; ?>
 
 <div id="modal_imageinfo" class="modal common-modal image-info-modal"
