@@ -246,8 +246,10 @@ public function getSelectModelList(): array
     $html    = '';
     $image   = DIR_HOST.'/assets/img/models/noimage.png';
     $userId  = User::id();
-    $models  = $this->repository->getAll($userId, User::isAdmin());
+    $provider = trim((string)App::get('system.provider', ''));
+    $models  = $this->repository->getAll($userId, User::isAdmin(), $provider);
     $modelId = (int)($_SESSION['model_id'] ?? 0);
+    $hasSelectedModel = false;
     foreach ($models as $model) 
       {
         $model = $this->normalize($model);
@@ -255,12 +257,18 @@ public function getSelectModelList(): array
         $data['title'] = $model['name'];
         if ($modelId == $model['id']) 
           {
+            $hasSelectedModel = true;
             $data['selected'] = ' selected';
             $image            = DIR_HOST.'/assets/img/models/'.$model['image'];
           } else {$data['selected'] = '';}          
         $T = new Template(DIR_TPL.'/option.tpl.php', $data);
         $html.= $T->fetch();  
       }
+    // Filtering must not make the browser imply that the first model is active.
+    if (!$hasSelectedModel) {
+        $label = $models === [] ? LANG['MSG_NO_MODEL'] : LANG['MSG_NO_MODEL_ID'];
+        $html = '<option value="" selected disabled>'.htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>'.$html;
+    }
     return array("models"=>$html, "image"=>$image);  
   }    
 /**

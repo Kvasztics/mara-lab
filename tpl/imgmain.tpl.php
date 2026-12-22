@@ -3,6 +3,7 @@ $escape = static fn(string $value): string =>
     htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
 $imageTexts = [];
+foreach (LANG as $key => $value) if (str_starts_with($key, 'IMG_API_')) $imageTexts[$key] = $value;
 foreach ([
     'IMG_INFO', 'IMG_INFO_LOADING', 'IMG_INFO_EMPTY',
     'IMG_LOG_TITLE', 'IMG_LOG_NOTE', 'IMG_LOG_REFRESH', 'IMG_LOG_EMPTY', 'IMG_LOG_ERROR', 'IMG_ERROR_MEMORY', 'IMG_SELECT', 'IMG_BULK_DELETE', 'IMG_BULK_DOWNLOAD', 'IMG_BULK_CONFIRM', 'IMG_SELECTED_COUNT', 'IMG_BULK_DONE', 'IMG_BULK_DOWNLOAD_ERROR', 'IMG_BATCH_PROGRESS', 'IMG_BATCH_NOTE', 'IMG_BATCH_PARTIAL', 'IMG_SELECT_ALL', 'IMG_DESELECT_ALL',
@@ -88,6 +89,7 @@ foreach ([
           <select id="image-backend" name="backend">
             <option value="qwen2" <?= $backend === 'qwen2' ? 'selected' : '' ?>>Qwen Image 2.1</option>
             <option value="forge" <?= $backend === 'forge' ? 'selected' : '' ?>>Forge</option>
+            <option value="external" <?= $backend === 'external' ? 'selected' : '' ?>><?= $escape(LANG['IMG_API_BACKEND']) ?></option>
           </select>
         </div>
 
@@ -101,10 +103,68 @@ foreach ([
           <textarea id="negative_prompt" name="negative_prompt" rows="2"></textarea>
         </div>
 
-        <div class="form-group" data-forge-only hidden>
+        <div class="form-group" data-image-model hidden>
           <label for="modelSelect"><?= $escape(LANG['IMG_BASIC_MODEL']) ?></label>
           <select id="modelSelect" name="model" disabled></select>
         </div>
+
+        <section id="image-api-controls" class="image-api-controls" hidden>
+          <div class="form-group">
+            <label for="api-model-id"><?= $escape(LANG['IMG_API_MODEL_ID']) ?></label>
+            <input id="api-model-id" type="text" maxlength="256" autocomplete="off" disabled>
+            <small><?= $escape(LANG['IMG_API_MODEL_HELP']) ?></small>
+          </div>
+          <div class="settings-grid">
+            <div class="form-group" id="api-size-group">
+              <label for="api-size"><?= $escape(LANG['IMG_IMAGE_SIZE']) ?></label>
+              <select id="api-size" disabled>
+                <option value="auto"><?= $escape(LANG['IMG_API_DEFAULT']) ?></option>
+                <?php foreach (['1024x1024'=>'1:1','1536x1024'=>'3:2','1024x1536'=>'2:3','1792x1024'=>'7:4','1024x1792'=>'4:7','512x512'=>'1:1'] as $size=>$ratio): ?>
+                <option value="<?= $escape($size) ?>"><?= $escape(str_replace('x',' × ',$size).' ('.$ratio.')') ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="form-group" id="api-sizing-group">
+              <label for="api-sizing"><?= $escape(LANG['IMG_API_SIZING']) ?></label>
+              <select id="api-sizing" disabled>
+                <option value="auto"><?= $escape(LANG['IMG_API_DEFAULT']) ?></option>
+                <option value="ratio"><?= $escape(LANG['IMG_API_RATIO']) ?></option>
+                <option value="pixels"><?= $escape(LANG['IMG_API_PIXELS']) ?></option>
+              </select>
+            </div>
+            <div class="form-group" id="api-ratio-group">
+              <label for="api-ratio"><?= $escape(LANG['IMG_API_RATIO']) ?></label>
+              <select id="api-ratio" disabled><option>1:1</option><option>4:3</option><option>3:4</option><option>16:9</option><option>9:16</option><option>3:2</option><option>2:3</option></select>
+            </div>
+            <div class="form-group" id="api-pixels-group">
+              <label for="api-pixels"><?= $escape(LANG['IMG_API_PIXELS']) ?></label>
+              <select id="api-pixels" disabled>
+                <?php foreach (\mara\core\integration\ImageSizes::COMMON as $size=>$ratio): ?>
+                <option value="<?= $escape($size) ?>" <?= $size==='1024x1024'?'selected':'' ?>><?= $escape(str_replace('x',' × ',$size).' ('.$ratio.')') ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div class="form-group" id="api-resolution-group">
+              <label for="api-resolution"><?= $escape(LANG['IMG_API_RESOLUTION']) ?></label>
+              <select id="api-resolution" disabled><option value=""><?= $escape(LANG['IMG_API_DEFAULT']) ?></option><option>1K</option><option>2K</option><option>4K</option></select>
+            </div>
+            <div class="form-group" id="api-quality-group">
+              <label for="api-quality"><?= $escape(LANG['IMG_API_QUALITY']) ?></label>
+              <select id="api-quality" disabled><option value=""><?= $escape(LANG['IMG_API_DEFAULT']) ?></option></select>
+            </div>
+            <div class="form-group">
+              <label for="api-format"><?= $escape(LANG['IMG_API_FORMAT']) ?></label>
+              <select id="api-format" disabled><option value=""><?= $escape(LANG['IMG_API_DEFAULT']) ?></option><option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select>
+            </div>
+            <div class="form-group" id="api-safe-group">
+              <label for="api-safe-mode"><?= $escape(LANG['IMG_API_SAFE_MODE']) ?></label>
+              <select id="api-safe-mode" disabled><option value=""><?= $escape(LANG['IMG_API_DEFAULT']) ?></option><option value="on"><?= $escape(LANG['IMG_API_ON']) ?></option><option value="off"><?= $escape(LANG['IMG_API_OFF']) ?></option></select>
+            </div>
+          </div>
+          <label class="image-api-advanced" id="api-advanced-label"><input id="api-advanced" type="checkbox" disabled> <?= $escape(LANG['IMG_API_ADVANCED']) ?></label>
+          <small><?= $escape(LANG['IMG_API_PARAMS_NOTE']) ?></small>
+          <small><?= $escape(LANG['IMG_API_BATCH_NOTE']) ?></small>
+        </section>
 
         <div class="settings-grid">
           <div class="form-group image-range-group">
@@ -262,6 +322,49 @@ foreach ([
     </section>
 
     <section id="tab-settings" class="settings-tab-panel" hidden>
+      <section class="image-server-card" id="image-api-settings-card">
+        <h2><?= $escape(LANG['IMG_API_BACKEND']) ?></h2>
+        <p><?= $escape(LANG['IMG_API_SETTINGS_NOTE']) ?></p>
+        <?php if (\mara\core\User::isAdmin()):
+            $externalImage = $externalImage ?? ['profile'=>'venice','url'=>'https://api.venice.ai/api/v1','timeout'=>300,'key_configured'=>false]; ?>
+        <form id="image-api-settings" autocomplete="off">
+          <div class="form-group">
+            <label for="image-api-profile"><?= $escape(LANG['IMG_API_PROFILE']) ?></label>
+            <select id="image-api-profile">
+              <option value="openai" <?= $externalImage['profile']==='openai'?'selected':'' ?>>OpenAI-compatible</option>
+              <option value="venice" <?= $externalImage['profile']==='venice'?'selected':'' ?>>Venice</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="image-api-url"><?= $escape(LANG['IMG_API_URL']) ?></label>
+            <input type="url" id="image-api-url" required maxlength="2048" value="<?= $escape($externalImage['url']) ?>">
+          </div>
+          <div class="form-group">
+            <label for="image-api-key"><?= $escape(LANG['IMG_API_KEY']) ?></label>
+            <input type="password" id="image-api-key" value="" autocomplete="new-password" maxlength="4096">
+            <small id="image-api-key-state"><?= $escape(LANG[$externalImage['key_configured']?'IMG_API_KEY_SAVED':'IMG_API_KEY_EMPTY']) ?></small>
+            <small><?= $escape(LANG['IMG_API_KEY_HELP']) ?></small>
+          </div>
+          <div class="form-group">
+            <label for="image-api-tool-model"><?= $escape(LANG['IMG_API_TOOL_MODEL']) ?></label>
+            <input id="image-api-tool-model" type="text" maxlength="256" value="<?= $escape($externalImage['tool_model'] ?? '') ?>">
+            <small><?= $escape(LANG['IMG_API_TOOL_MODEL_HELP']) ?></small>
+          </div>
+          <label class="image-api-advanced"><input type="checkbox" id="image-api-clear-key"> <?= $escape(LANG['IMG_API_CLEAR_KEY']) ?></label>
+          <div class="form-group">
+            <label for="image-api-timeout"><?= $escape(LANG['IMG_API_TIMEOUT']) ?></label>
+            <input type="number" id="image-api-timeout" min="30" max="1800" required value="<?= (int)$externalImage['timeout'] ?>">
+          </div>
+          <div class="image-server-actions">
+            <button type="submit" class="image-button"><?= $escape(LANG['IMG_API_SAVE']) ?></button>
+            <button type="button" class="image-button" id="image-api-test"><?= $escape(LANG['IMG_SERVER_TEST']) ?></button>
+          </div>
+          <p id="image-api-settings-status" role="status" aria-live="polite"></p>
+        </form>
+        <?php else: ?>
+        <p><?= $escape(LANG['IMG_SERVER_ADMIN_ONLY']) ?></p>
+        <?php endif; ?>
+      </section>
       <p><?= $escape(LANG['IMG_SERVER_LOCAL_NOTE']) ?></p>
 
       <?php foreach ([

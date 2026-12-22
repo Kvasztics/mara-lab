@@ -695,3 +695,10 @@ button:disabled { cursor: wait; opacity: .6; }
   #image-mark-color-group { grid-column: 1 / -1; }
   .image-mark-history .image-mark-check { margin-left: 0; }
 }
+
+/* External image API uses the existing form and server-card design. */
+.image-api-controls { border-top: 1px solid var(--border, #d7dce1); margin: 12px 0; padding-top: 12px; }
+.image-api-controls > small { display: block; margin-top: 6px; }
+.image-api-advanced { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.image-api-advanced input[type="checkbox"] { width: auto; height: auto; flex: none; }
+#image-api-settings small { display: block; margin-top: 5px; }

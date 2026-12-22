@@ -757,7 +757,7 @@ public function settingssave($var = []): void
 
         if (
             !is_string($backend) ||
-            !in_array($backend, ['forge', 'qwen2'], true)
+            !in_array($backend, ['forge', 'qwen2', 'external'], true)
         ) {
             http_response_code(400);
             exit(LANG['IMAGE_ERROR_BACKEND']);

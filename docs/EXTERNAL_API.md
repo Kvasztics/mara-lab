@@ -115,3 +115,20 @@ patch. The newer `tool_feedback.php`, `tool_responses.php`,
 `mcp_registry.php`, `capability_cache.php` and `ollama_empty_tool_history.php`
 checks passed during this change. Live Featherless generation remains an
 account-side deployment check.
+
+## Follow-up tasks (recorded 2026-12-22)
+
+- [ ] Normalize the optional metadata returned by Venice, Featherless and
+  other chat providers into common fields (context, tools, vision, reasoning,
+  quantization, etc.). Read only fields that are actually present; preserve
+  unknown versus explicitly false values. Do not infer capabilities from names.
+- [ ] Scope saved/selectable chat models to the active provider and external
+  endpoint identity. Switching between local engines or external services must
+  clear incompatible selections, so a saved llama.cpp base model cannot remain
+  selected for an external API. Account for the fact that current `openai`
+  characters share one globally configured endpoint, rather than pretending
+  that the backend name alone identifies Venice versus Featherless.
+
+The external Image backend already uses separate typed Venice generate/edit
+catalogues and clears previous model selections when its configuration is
+saved. The broader chat-metadata and chat-selector work above remains pending.

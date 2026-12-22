@@ -22,6 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeJob = null;
   let stopping = false;
   let selectedImage = '';
+  let externalOptions = null;
+  let externalMode = null;
+  let externalChosen = {txt2img: '', img2img: ''};
   let selectedAnnotation = null;
   let preparing = false;
   let imageLoadVersion = 0;
@@ -56,21 +59,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateEditing() {
     const forge = backendSelect.value === 'forge';
+    const remote = backendSelect.value === 'external';
     byId('img2img-mode').disabled = !optionsReady || generating || preparing;
     sizeSelect.disabled = generating || preparing;
     updateSizes();
     updateReferenceControls();
     byId('image-crop-open').hidden = !selectedImage;
     byId('image-crop-open').disabled = !selectedImage || generating || preparing;
-    byId('image-mark-open').hidden = !selectedImage || forge;
-    byId('image-mark-open').disabled = !selectedImage || forge || generating || preparing;
+    byId('image-mark-open').hidden = !selectedImage || forge || remote;
+    byId('image-mark-open').disabled = !selectedImage || forge || remote || generating || preparing;
     const rgba = byId('transparent_background');
-    byId('qwen-rgba-controls').hidden = forge;
-    rgba.disabled = forge || !optionsReady || generating || preparing;
+    byId('qwen-rgba-controls').hidden = forge || remote;
+    rgba.disabled = forge || remote || !optionsReady || generating || preparing;
     byId('qwen-rgba-note').hidden = !rgba.checked;
     const vae = byId('vae_tiling');
-    byId('qwen-vae-controls').hidden = forge;
-    vae.disabled = forge || !optionsReady || generating || preparing;
+    byId('qwen-vae-controls').hidden = forge || remote;
+    vae.disabled = forge || remote || !optionsReady || generating || preparing;
     byId('vae-tile-size-group').hidden = !vae.checked;
     byId('vae_tile_size').disabled = vae.disabled || !vae.checked;
     byId('denoising-group').hidden = !forge || !byId('img2img-mode').checked;
@@ -81,6 +85,7 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('upscale_factor').disabled = upscaleDisabled;
     byId('upscaleBtn').disabled = upscaleDisabled || !selectedImage ||
       !byId('upscaler_select').value;
+    updateExternalControls();
   }
 
   byId('img2img-mode').addEventListener('change', () => {
@@ -1199,6 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function rememberProfile() {
+    if (currentBackend === 'external' && externalMode) externalChosen[externalMode] = byId('api-model-id').value.trim();
     const values = Object.fromEntries(fields.map(id => [id, byId(id).value]));
     if (currentBackend === 'qwen2') {
       values.transparent_background = byId('transparent_background').checked;
@@ -1216,6 +1222,76 @@ document.addEventListener('DOMContentLoaded', () => {
     if (match) select.value = match;
   }
 
+  function externalSelect(id, values, withDefault = false) {
+    const control = byId(id);
+    const list = withDefault ? ['', ...values] : values;
+    if (JSON.stringify([...control.options].map(option => option.value)) === JSON.stringify(list)) return;
+    const previous = control.value;
+    control.replaceChildren(...list.map(value => new Option(value || texts.IMG_API_DEFAULT, value)));
+    if (list.includes(previous)) control.value = previous;
+  }
+
+  function updateExternalControls() {
+    const remote = backendSelect.value === 'external';
+    const native = externalOptions?.profile === 'venice';
+    const edit = byId('img2img-mode').checked;
+    const mode = edit ? 'img2img' : 'txt2img';
+    const controls = byId('image-api-controls');
+    controls.hidden = !remote;
+    controls.querySelectorAll('input,select').forEach(control => { control.disabled = !remote || !optionsReady || generating || preparing; });
+    byId('api-model-id').required = remote;
+    const modelGroup = document.querySelector('[data-image-model]');
+    if (modelGroup) modelGroup.hidden = !remote && backendSelect.value !== 'forge';
+    byId('modelSelect').disabled = (!remote && backendSelect.value !== 'forge') || !optionsReady || generating || preparing;
+    if (remote && externalOptions && externalMode !== mode) {
+      if (externalMode) externalChosen[externalMode] = byId('api-model-id').value.trim();
+      const list = edit ? externalOptions.edit_models : externalOptions.models;
+      fillSelect('modelSelect', list || [], externalChosen[mode]);
+      byId('api-model-id').value = externalChosen[mode] || byId('modelSelect').value;
+      externalMode = mode;
+    }
+    const id = byId('api-model-id').value.trim();
+    const info = (edit ? externalOptions?.edit_model_info : externalOptions?.model_info)?.[id] || {};
+    const ratios = info.aspectRatios || info.aspect_ratios || [];
+    externalSelect('api-ratio', ratios.length ? ratios : ['1:1','4:3','3:4','16:9','9:16','3:2','2:3']);
+    externalSelect('api-resolution', Array.isArray(info.resolutions) ? info.resolutions : ['1K','2K','4K'], true);
+    externalSelect('api-quality', native ? (!edit && Array.isArray(info.qualities) ? info.qualities : []) : ['auto','low','medium','high','standard','hd'], true);
+    byId('api-sizing').querySelector('[value="pixels"]').disabled = edit || ratios.length > 0;
+    if ((edit || ratios.length) && byId('api-sizing').value === 'pixels') byId('api-sizing').value = 'auto';
+    byId('api-size-group').hidden = !remote || native;
+    byId('api-sizing-group').hidden = !remote || !native;
+    byId('api-ratio-group').hidden = !remote || !native || byId('api-sizing').value !== 'ratio';
+    byId('api-pixels-group').hidden = !remote || !native || byId('api-sizing').value !== 'pixels';
+    byId('api-resolution-group').hidden = !remote || !native;
+    byId('api-safe-group').hidden = !remote || !native;
+    byId('api-quality-group').hidden = !remote || (native && (edit || !(info.qualities || []).length));
+    byId('api-advanced-label').hidden = !remote || !native || edit;
+    if (!native || edit) byId('api-advanced').checked = false;
+    const advanced = remote && native && !edit && byId('api-advanced').checked;
+    for (const field of ['steps','cfg_scale','seed','negative_prompt']) {
+      const control = byId(field);
+      control.closest('.form-group').hidden = remote && !advanced;
+      control.disabled = remote ? (!advanced || generating || preparing) : false;
+    }
+    byId('cfg_scale').max = advanced ? '20' : '30';
+    byId('seed').max = advanced ? '999999999' : '2147483647';
+    if (advanced && Number(byId('seed').value) > 999999999) byId('seed').value = '-1';
+    byId('sampler_name').closest('.form-group').hidden = remote;
+    byId('sampler_name').disabled = remote;
+    sizeSelect.closest('.form-group').hidden = remote;
+    byId('generated_seed').closest('.form-group').hidden = remote;
+    sizeSelect.disabled = remote || generating || preparing;
+  }
+
+  byId('modelSelect').addEventListener('change', () => {
+    if (backendSelect.value !== 'external') return;
+    byId('api-model-id').value = byId('modelSelect').value;
+    updateExternalControls();
+  });
+  byId('api-model-id').addEventListener('input', updateExternalControls);
+  byId('api-sizing').addEventListener('change', updateExternalControls);
+  byId('api-advanced').addEventListener('change', updateExternalControls);
+
   async function loadBackend() {
     const version = ++optionsVersion;
     const backend = backendSelect.value;
@@ -1224,6 +1300,11 @@ document.addEventListener('DOMContentLoaded', () => {
     startButton.disabled = true;
 
     const forge = backend === 'forge';
+    const remote = backend === 'external';
+    externalMode = null;
+    externalOptions = null;
+    byId('modelSelect').replaceChildren();
+    byId('api-model-id').value = '';
     byId('image_count').disabled = true;
     document.querySelectorAll('[data-forge-only]').forEach(element => {
       element.hidden = !forge;
@@ -1258,7 +1339,7 @@ document.addEventListener('DOMContentLoaded', () => {
     byId('image_count').querySelector('[value="6"]').disabled = !forge;
     byId('image_count').querySelector('[value="6"]').hidden = !forge;
     byId('image_count').value = !forge && values.image_count === '6' ? '1' : (values.image_count || '1');
-    byId('qwen-batch-note').hidden = forge;
+    byId('qwen-batch-note').hidden = forge || remote;
     byId('transparent_background').checked = !forge && values.transparent_background === true;
     byId('vae_tiling').checked = !forge && values.vae_tiling === true;
     byId('vae_tile_size').value = values.vae_tile_size || '256';
@@ -1270,9 +1351,10 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const data = await request('/options?backend=' + encodeURIComponent(backend));
       if (version !== optionsVersion) return;
+      if (remote) { externalOptions = data; externalMode = null; }
       fillSelect('sampler_name', data.samplers, values.sampler_name);
       fillSelect('scheduler', data.schedulers, values.scheduler);
-      fillSelect('modelSelect', data.models, values.modelSelect);
+      fillSelect('modelSelect', data.models, remote ? externalChosen[byId('img2img-mode').checked ? 'img2img' : 'txt2img'] : values.modelSelect);
       fillSelect('upscaler_select', data.upscalers || [], values.upscaler_select || 'Lanczos');
       optionsReady = true;
     } catch (error) {
@@ -1643,7 +1725,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (payload.backend === 'forge') {
       payload.model = byId('modelSelect').value;
       payload.scheduler = byId('scheduler').value;
-    } else {
+    } else if (payload.backend === 'qwen2') {
       payload.transparent_background = byId('transparent_background').checked;
       payload.vae_tiling = byId('vae_tiling').checked;
       if (payload.vae_tiling) payload.vae_tile_size = Number(byId('vae_tile_size').value);
@@ -1651,6 +1733,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     payload.mode = upscaling ? 'upscale'
       : byId('img2img-mode').checked ? 'img2img' : 'txt2img';
+    if (payload.backend === 'external') {
+      payload.model = byId('api-model-id').value.trim();
+      payload.api_size = byId('api-size').value;
+      payload.api_sizing = byId('api-sizing').value;
+      payload.api_ratio = byId('api-ratio').value;
+      payload.api_resolution = byId('api-resolution').value;
+      payload.api_quality = byId('api-quality').value;
+      payload.api_format = byId('api-format').value;
+      payload.api_safe_mode = byId('api-safe-mode').value;
+      payload.api_advanced = byId('api-advanced').checked;
+      if (externalOptions?.profile === 'venice' && payload.api_sizing === 'pixels') {
+        [payload.width,payload.height] = byId('api-pixels').value.split('x').map(Number);
+      }
+    }
+
 
     if (upscaling) {
       payload.upscaler = byId('upscaler_select').value;
@@ -1714,7 +1811,7 @@ document.addEventListener('DOMContentLoaded', () => {
     startButton.disabled = !forgeJob;
     startButton.textContent = forgeJob ? texts.IMG_GEN_STOP : texts.IMG_GEN_START;
     startButton.classList.toggle('is-stopping', forgeJob);
-    byId('image-progress-box').hidden = upscaling;
+    byId('image-progress-box').hidden = upscaling || payload.backend === 'external';
     byId('image-progress').value = 0;
     byId('image-progress-value').textContent = '0%';
     backendSelect.disabled = true;
@@ -1723,7 +1820,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const started = performance.now();
     let progressError = '';
     let batchIndex = 0;
-    const batchCount = payload.backend === 'qwen2' && !upscaling ? payload.image_count : 1;
+    const batchCount = ['qwen2','external'].includes(payload.backend) && !upscaling ? payload.image_count : 1;
     let batchCompleted = 0;
     const updateTime = () => {
       if (stopping) {
@@ -1763,17 +1860,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    if (!upscaling) progressTimer = setTimeout(pollProgress, 1200);
+    if (!upscaling && payload.backend !== 'external') progressTimer = setTimeout(pollProgress, 1200);
 
     try {
       let data;
       const allImages = [];
       for (batchIndex=0; batchIndex<batchCount; batchIndex++) {
         const part = {...payload};
-        if (payload.backend === 'qwen2' && !upscaling) {
+        if (['qwen2','external'].includes(payload.backend) && !upscaling) {
           part.image_count=1;
           // Increment an explicit seed; -1 remains independently random for each image.
-          if (part.seed >= 0) part.seed=(part.seed+batchIndex)%2147483648;
+          if (part.seed >= 0) part.seed=(part.seed+batchIndex)%(payload.backend === 'external' ? 1000000000 : 2147483648);
         }
         data = await request(upscaling ? '/upscale' : '/generate', {
           method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(part)
@@ -1843,6 +1940,44 @@ document.addEventListener('DOMContentLoaded', () => {
       if (tab.dataset.tab === 'settings') refreshImageLog();
     });
   });
+
+  const apiSettings = byId('image-api-settings');
+  if (apiSettings) {
+    const target = byId('image-api-settings-status');
+    const profile = byId('image-api-profile');
+    profile.addEventListener('change', () => {
+      const url = byId('image-api-url');
+      if (['https://api.venice.ai/api/v1','https://api.openai.com/v1'].includes(url.value.trim())) {
+        url.value = profile.value === 'venice' ? 'https://api.venice.ai/api/v1' : 'https://api.openai.com/v1';
+      }
+    });
+    async function configure(action) {
+      if (generating || preparing || (action === 'save' && !apiSettings.reportValidity())) return;
+      const buttons = [...apiSettings.querySelectorAll('button')];
+      buttons.forEach(button => { button.disabled = true; });
+      message(target,texts.IMG_SERVER_WORKING);
+      try {
+        const body = {action,csrf_token:document.querySelector('meta[name="csrf-token"]').content};
+        if (action === 'save') body.settings = {
+          profile: profile.value, url:byId('image-api-url').value,
+          api_key:byId('image-api-key').value, clear_key:byId('image-api-clear-key').checked,
+          timeout:Number(byId('image-api-timeout').value), tool_model:byId('image-api-tool-model').value.trim()
+        };
+        const data = await request('/externalsettings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if (action === 'save') {
+          byId('image-api-key').value = '';
+          byId('image-api-clear-key').checked = false;
+          byId('image-api-key-state').textContent = data.settings.key_configured ? texts.IMG_API_KEY_SAVED : texts.IMG_API_KEY_EMPTY;
+          rememberProfile();profiles.delete('external');externalChosen={txt2img:'',img2img:''};externalMode=null;externalOptions=null;
+          backendSelect.value='external';await loadBackend();
+          message(target,texts.IMG_API_SAVED);
+        } else message(target,texts.IMG_API_TEST_OK);
+      } catch(error) { message(target,error.message || texts.IMG_API_ERROR_CONFIG,true); }
+      finally { buttons.forEach(button => { button.disabled=false; }); }
+    }
+    apiSettings.addEventListener('submit',event => {event.preventDefault();configure('save');});
+    byId('image-api-test').addEventListener('click',()=>configure('test'));
+  }
 
   document.querySelectorAll('[data-runtime-backend]').forEach(settings => {
     const backend = settings.dataset.runtimeBackend;

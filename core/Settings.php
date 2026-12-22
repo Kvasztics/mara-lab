@@ -92,6 +92,19 @@ final class Settings
         $this->saveGroupValues('openai',array_map('strval',$config));
     }
 
+    public function saveImageApi(array $values): array
+    {
+        $current=$this->values('image_api');
+        $key=$values['api_key']??'';
+        if(!is_string($key))throw new \mara\core\integration\ExternalImageException('CONFIG',400);
+        if($key==='')$key=($values['clear_key']??false)===true?'':($current['api_key']??'');
+        $values['api_key']=$key;
+        $config=\mara\core\integration\ExternalImageSettings::validate($values);
+        $this->saveGroupValues('image_api',array_map('strval',$config));
+        $this->saveGroupValues('system',['image_backend'=>'external']);
+        return \mara\core\integration\ExternalImageSettings::forEditor($config);
+    }
+
     public function saveReaderValues(array $values): void
     {
         $this->saveGroupValues('reader', $values);

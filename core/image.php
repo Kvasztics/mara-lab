@@ -13,7 +13,7 @@ final class image
 
         $backend = (string) App::get('system.image_backend', 'qwen2');
 
-        if (!in_array($backend, ['forge', 'qwen2'], true)) {
+        if (!in_array($backend, ['forge', 'qwen2', 'external'], true)) {
             $backend = 'qwen2';
         }
 
@@ -30,6 +30,7 @@ final class image
                 ),
                 'backend' => $backend,
                 'csrfToken' => $_SESSION['image_csrf_token'],
+                'externalImage' => User::isAdmin() ? \mara\core\integration\ExternalImageSettings::forEditor(\mara\core\integration\ExternalImageSettings::read()) : null,
                 'qwenLaunch' => User::isAdmin()
                     ? \mara\core\integration\QwenLaunchSettings::read() : null,
                 'forgeLaunch' => User::isAdmin()

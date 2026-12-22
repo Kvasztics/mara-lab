@@ -241,6 +241,7 @@ const voiceData = <?= json_encode(
                     <?= \mara\core\App::get('system.image_backend') === 'forge' ? 'selected' : '' ?>>
                     Forge
                   </option>
+                  <option value="external" <?= \mara\core\App::get('system.image_backend') === 'external' ? 'selected' : '' ?>><?= LANG['IMG_API_BACKEND'] ?></option>
                 </select>
               </div>
 

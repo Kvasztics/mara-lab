@@ -115,6 +115,16 @@ public function execute(
         ''
     ));
 
+    if ($backend === 'external') {
+        $external=\mara\core\integration\ExternalImageSettings::read();
+        if($external['tool_model']==='')throw new \mara\core\integration\ExternalImageException('TOOL_MODEL',400);
+        return (new \mara\core\integration\ExternalImageApi($external))->generate(
+            ['model'=>$external['tool_model'],'prompt'=>$prompt,'mode'=>'txt2img','image_count'=>1],
+            DIR_ROOT.'/public/genimages/user_'.$userId,'/genimages/user_'.$userId,
+            $userId,bin2hex(random_bytes(16))
+        );
+    }
+
     $profile = $config['backends'][$backend] ?? null;
 
     if (!is_array($profile) || !is_array($profile['request'] ?? null)) {

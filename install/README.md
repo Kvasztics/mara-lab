@@ -76,6 +76,16 @@ corresponding `sd-forge.service` or `qwen-image.service` to be configured.
 Remote backends can be used through their APIs, but local service controls
 do not manage remote servers.
 
+### External image APIs (including Raspberry Pi)
+
+MaraImg Settings includes an **External image API** card. Select OpenAI-compatible
+or Venice, set the API base URL/token and save. No local image backend or GPU is
+needed. The external image token is separate from the chat token. Missing
+settings are inserted on save, so existing installations need no SQL migration.
+Generation and one-image editing use the existing gallery. See
+[External image API](../docs/EXTERNAL_IMAGE_API.md) for supported fields, model
+selection, request formats, limits and explicit per-image batching.
+
 ### Configurable Qwen server launch (optional, local systemd service)
 
 After installing/updating the Mara service helper with `sudo bash install/services.sh`,

@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', () =>
     };
 
     let modelInfoRequest = 0;
+    const modelSelections = new Map();
 
     const renderModelInfo = (info) =>
       {
@@ -140,14 +141,28 @@ document.addEventListener('DOMContentLoaded', () =>
 
     const loadModels = async (selectedProvider, previousProvider) =>
       {
+        // A filename/model ID only belongs to the provider that supplied it.
+        const previousOptions = [...baseModel.options].map(option => option.cloneNode(true));
+        const previousSelection = baseModel.value;
+        modelSelections.set(previousProvider, previousSelection);
         const previousValue = selectedProvider === previousProvider
-          ? baseModel.value : (selectedProvider === 'openai' ? remoteInput?.value.trim() || '' : '');
+          ? previousSelection : (modelSelections.get(selectedProvider) || '');
         ++modelInfoRequest;
-        if (selectedProvider === 'openai' && selectedProvider !== previousProvider) {
+        if (selectedProvider !== previousProvider) {
             baseModel.replaceChildren();
-            if (previousValue) baseModel.add(new Option(previousValue, previousValue));
+            if (remoteInput) remoteInput.value = selectedProvider === 'openai' ? previousValue : '';
+            renderModelInfo({capabilities_known: false});
         }
+        if (selectedProvider === 'openai' && previousValue && !baseModel.options.length)
+            baseModel.add(new Option(previousValue, previousValue));
         if (selectedProvider === 'openai') renderModelInfo({capabilities_known: false});
+
+        const restorePreviousProvider = () => {
+            provider.value = previousProvider;
+            baseModel.replaceChildren(...previousOptions);
+            baseModel.value = previousSelection;
+            if (remoteInput) remoteInput.value = previousProvider === 'openai' ? previousSelection : '';
+        };
 
         provider.disabled = true;
         baseModel.disabled = true;
@@ -166,12 +181,13 @@ document.addEventListener('DOMContentLoaded', () =>
             );
             const result = await response.json();
 
-            if (!result.success || !Array.isArray(result.models))
+            if (!response.ok || !result.success || !Array.isArray(result.models))
               {
                 if (selectedProvider === 'openai') {
                     await loadModelInfo();return;
                 }
-                provider.value = previousProvider;
+                restorePreviousProvider();
+                await loadModelInfo();
                 return;
               }
 
@@ -209,7 +225,10 @@ document.addEventListener('DOMContentLoaded', () =>
         catch (error)
           {
             console.error('Provider model list error:', error);
-            if (selectedProvider !== 'openai') provider.value = previousProvider;
+            if (selectedProvider !== 'openai') {
+                restorePreviousProvider();
+                await loadModelInfo();
+            }
           }
         finally
           {

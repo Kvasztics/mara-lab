@@ -48,6 +48,11 @@ final class image_ajax
                 return;
             }
 
+            if (($data['backend'] ?? '') === 'external') {
+                $this->generateExternal($data);
+                return;
+            }
+
             $backend = $data['backend'] ?? '';
             $prompt = $data['prompt'] ?? '';
             if (
@@ -239,6 +244,9 @@ final class image_ajax
                 'elapsed' => round(microtime(true) - $started, 2),
                 'seed' => $request['seed'] >= 0 ? $request['seed'] : null,
             ]);
+        } catch (\mara\core\integration\ExternalImageException $error) {
+            http_response_code($error->getCode()>=400&&$error->getCode()<=599&&$error->getCode()!==401?$error->getCode():502);
+            $this->reply(['success'=>false,'error'=>$error->getMessage()]);
         } catch (\InvalidArgumentException | \JsonException $error) {
             \mara\core\integration\ImageDiagnostics::record((int)User::id(),'validation_error',['message'=>'Invalid image request (code '.(int)$error->getCode().').']);
             http_response_code(400);
@@ -265,6 +273,63 @@ final class image_ajax
             error_log('MaraImg generation: ' . $error->getMessage());
             http_response_code(500);
             $this->reply(['success' => false, 'error' => LANG[\mara\core\integration\ImageDiagnostics::memoryError($error->getMessage()) ? 'IMG_ERROR_MEMORY' : 'IMG_ERROR_SERVER']]);
+        }
+    }
+
+    private function generateExternal(array $data): void
+    {
+        $userId=(int)User::id();
+        $jobId=$data['job_id']??'';
+        if($userId<=0||!is_string($jobId)||!preg_match('/^[a-f0-9]{32}$/D',$jobId))throw new \InvalidArgumentException();
+        $config=\mara\core\integration\ExternalImageSettings::read();
+        $_SESSION['image_job']=['job_id'=>$jobId,'backend'=>'external'];
+        session_write_close();
+        @set_time_limit($config['timeout']+30);
+        $started=microtime(true);
+        \mara\core\integration\ImageDiagnostics::record($userId,'start',['backend'=>'external','mode'=>$data['mode']??'txt2img','job_id'=>$jobId]);
+        try {
+            $result=(new \mara\core\integration\ExternalImageApi($config))->generate($data,DIR_ROOT.'/public/genimages/user_'.$userId,'/genimages/user_'.$userId,$userId,$jobId);
+            $elapsed=round(microtime(true)-$started,2);
+            \mara\core\integration\ImageDiagnostics::record($userId,'success',['backend'=>'external','job_id'=>$jobId,'count'=>count($result['images']),'elapsed'=>$elapsed]);
+            $this->reply(['success'=>true,'elapsed'=>$elapsed]+$result);
+        } catch (\mara\core\integration\ExternalImageException $error) {
+            \mara\core\integration\ImageDiagnostics::record($userId,'error',['backend'=>'external','job_id'=>$jobId,'http_status'=>$error->getCode(),'message'=>$error->getMessage()]);
+            http_response_code($error->getCode()>=400&&$error->getCode()<=599&&$error->getCode()!==401?$error->getCode():502);
+            $this->reply(['success'=>false,'error'=>$error->getMessage()]);
+        }
+    }
+
+    public function externalsettings(array $vars = []): void
+    {
+        User::loggedIn();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!User::isAdmin()){
+            http_response_code(403);$this->reply(['success'=>false,'error'=>LANG['IMG_API_ERROR_FORBIDDEN']]);return;
+        }
+        try {
+            $data=json_decode(file_get_contents('php://input'),true,64,JSON_THROW_ON_ERROR);
+            $token=is_array($data)?($data['csrf_token']??null):null;
+            if(!is_string($token)||empty($_SESSION['image_csrf_token'])||!hash_equals($_SESSION['image_csrf_token'],$token)){
+                http_response_code(403);$this->reply(['success'=>false,'error'=>LANG['IMG_ERROR_CSRF']]);return;
+            }
+            $action=$data['action']??'';
+            if($action==='save'){
+                if(!is_array($data['settings']??null))throw new \mara\core\integration\ExternalImageException('CONFIG',400);
+                $safe=(new \mara\core\Settings())->saveImageApi($data['settings']);
+                $this->reply(['success'=>true,'settings'=>$safe]);
+            }elseif($action==='test'){
+                // Credentials are used only with the saved URL, never a draft test URL.
+                $api=new \mara\core\integration\ExternalImageApi(\mara\core\integration\ExternalImageSettings::read());
+                session_write_close();
+                $models=$api->models('txt2img');
+                $this->reply(['success'=>true,'count'=>count($models)]);
+            }else throw new \mara\core\integration\ExternalImageException('PARAMS',400);
+        }catch(\mara\core\integration\ExternalImageException $error){
+            http_response_code($error->getCode()>=400&&$error->getCode()<=599&&$error->getCode()!==401?$error->getCode():502);
+            $this->reply(['success'=>false,'error'=>$error->getMessage()]);
+        }catch(\Throwable){
+            http_response_code(400);$this->reply(['success'=>false,'error'=>LANG['IMG_API_ERROR_CONFIG']]);
         }
     }
 
@@ -670,6 +735,21 @@ final class image_ajax
 
         try {
             $backend = $_GET['backend'] ?? '';
+            if ($backend === 'external') {
+                $config=\mara\core\integration\ExternalImageSettings::read();
+                session_write_close();
+                @set_time_limit(75);
+                $api=new \mara\core\integration\ExternalImageApi($config);
+                try {
+                    $generate=$api->models('txt2img');
+                    $edits=$api->models('img2img');
+                }catch(\mara\core\integration\ExternalImageException $error){
+                    if($config['profile']!=='openai'||!in_array($error->getCode(),[404,405,501],true))throw $error;
+                    $generate=[];$edits=[]; // Some compatible image services have no /models endpoint.
+                }
+                $this->reply(['success'=>true,'backend'=>'external','profile'=>$config['profile'],'models'=>array_slice(array_keys($generate),0,1000),'edit_models'=>array_slice(array_keys($edits),0,1000),'model_info'=>$generate,'edit_model_info'=>$edits,'samplers'=>[],'schedulers'=>[],'upscalers'=>[]]);
+                return;
+            }
             if (
                 !is_string($backend) ||
                 !in_array($backend, ['forge', 'qwen2'], true)
@@ -718,6 +798,9 @@ final class image_ajax
                 'schedulers' => $schedulers,
                 'upscalers' => $upscalers,
             ]);
+        } catch (\mara\core\integration\ExternalImageException $error) {
+            http_response_code($error->getCode()>=400&&$error->getCode()<=599&&$error->getCode()!==401?$error->getCode():502);
+            $this->reply(['success'=>false,'error'=>$error->getMessage()]);
         } catch (\Throwable $error) {
             error_log('MaraImg options: ' . $error->getMessage());
             http_response_code(502);
