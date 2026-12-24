@@ -129,6 +129,7 @@ tar -C "$SOURCE" --exclude=.git --exclude=config/config.php --exclude=.env --exc
   --exclude=var --exclude=uploads --exclude=node_modules --exclude=vendor \
   --exclude=__pycache__ --exclude='*.pyc' --exclude='*.log' --exclude='*.sql.gz' \
   --exclude=maralab.sql --exclude=public/genimages --exclude=public/gensongs \
+  --exclude='public/assets/img/models/portrait_*' --exclude='public/assets/img/models/.upload*' \
   -cf - . | tar -C "$DEST" -xf -
 {
   printf 'Installed at (UTC): %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -155,6 +156,7 @@ find "$DEST" -type f -exec chmod 0644 {} +
 chmod 0640 "$DEST/config/config.php"
 install -d -o www-data -g www-data -m 0750 "$DEST/var/log" "$DEST/var/run" "$DEST/var/cache" "$DEST/var/tmp"
 install -d -o www-data -g www-data -m 0700 "$DEST/var/cad"
+install -d -o www-data -g www-data -m 0700 "$DEST/var/library"
 chown -R www-data:www-data "$DEST/var/cad"
 find "$DEST/var/cad" -type d -exec chmod 0700 {} +
 find "$DEST/var/cad" -type f -exec chmod 0600 {} +

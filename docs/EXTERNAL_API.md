@@ -1,7 +1,7 @@
 # External OpenAI-compatible chat provider
 
 Mara can use a remote **Chat Completions** service alongside Ollama and
-llama.cpp. The first target is Featherless. This does not implement the
+llama.cpp. Venice and Featherless are supported service examples. This does not implement the
 OpenAI Responses API or change the Image or embedding providers.
 
 ## Configure Featherless
@@ -61,10 +61,16 @@ remote connection tests require an administrator and a session CSRF token.
 - Provider-specific thinking controls are not mapped. The Thinking switch
   therefore does not change remote reasoning mode. Returned
   `reasoning_content`/`reasoning` can be displayed by Mara's existing UI.
-- `/models` does not standardize context, vision, or tool capabilities.
-  Mara marks them unknown instead of guessing. Image message conversion is
-  implemented, but actual multimodal support depends on the remote model/API;
-  this patch is for chat, not remote image generation or embeddings.
+- `/models` does not standardize optional capabilities. Mara reads documented
+  Venice and Featherless metadata and displays available fields; absent fields
+  remain unknown. See [model metadata](EXTERNAL_MODEL_METADATA.md). Image message
+  conversion is supported, but actual multimodal input depends on the remote
+  model/API. External image generation has its own independent configuration;
+  this chat adapter does not provide remote embeddings.
+- On the official Venice endpoint, the Web Search capability switch permits
+  provider-native search in automatic mode, independently of function tools.
+  Other endpoints receive no Venice-specific search parameters. See
+  [native search](PORTRAITS_NATIVE_SEARCH.md).
 - Remote model activation makes no warm-up generation request and does not
   stop local inference services. Local GPU availability is unnecessary for
   remote chat. Other locally configured integrations still have their own
@@ -72,16 +78,17 @@ remote connection tests require an administrator and a session CSRF token.
 - Generation timeout defaults to 180 seconds (configurable 15–600). Catalogue
   requests are capped at 30 seconds. Web-server/proxy timeouts must also permit
   long requests. HTTP 401/403, 402, 404, 429 and timeout failures get distinct
-  local messages. Provider error bodies and authentication headers are not
-  copied into logs. Successful chat responses follow Mara's existing model
-  communication log, with the configured credential redacted.
+  local messages. Error bodies are retained in Model Communication diagnostics
+  after credential filtering, with a bounded size and explicit truncation fields.
+  Authorization headers are never logged. See [HTTP diagnostics](EXTERNAL_MODEL_METADATA.md).
+  Successful chat responses use the existing communication log.
 
 Existing installations do not need a SQL migration or an edit to ignored
 `config/config.php`: missing settings are inserted on save, and the provider
 registry extends the legacy provider list. Fresh installations include the
-provider in their generated configuration; the installer still asks for its
-existing local-provider bootstrap settings. External credentials are configured
-in the UI afterwards. API tokens never need to be committed to Git.
+provider in their generated configuration. Choose External API only to skip
+local backend setup entirely. External credentials are configured in the UI
+afterwards. API tokens never need to be committed to Git.
 
 ## Validation
 

@@ -19,8 +19,9 @@ shows all accessible characters for editing.
 
 Venice and Featherless currently share the `openai` engine and one global
 endpoint configuration. This change does not add endpoint-specific character
-bindings or infer model capabilities. Optional API metadata and endpoint
-identity remain separate follow-up work documented in `EXTERNAL_API.md`.
+bindings. Available optional API metadata and its endpoint identity are now
+shown separately; see `EXTERNAL_MODEL_METADATA.md`. Missing capabilities are
+never inferred from model names.
 
 Regression check (Node.js with jsdom available):
 

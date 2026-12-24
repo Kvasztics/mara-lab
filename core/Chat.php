@@ -420,6 +420,9 @@ private function generateReply(int $chatId, array $model, array $input, array $t
         }
       unset($historyMessage);
 
+      // Runtime only: current session identity, before context budgeting/trimming.
+      $messages = \mara\core\integration\ActiveUserContext::inject($messages);
+
       $memoryDiagnostics = [
           'state' => 'disabled', 'found' => 0, 'injected' => 0,
           'search_ms' => null, 'ids' => [], 'types' => [], 'job_id' => null,

@@ -64,6 +64,9 @@ node_modules/
 
 # Private generated CAD drawings
 /var/cad/
+/var/library/
+/public/assets/img/models/portrait_*
+/public/assets/img/models/.upload*
 
 # Python bytecode from the CAD core and its tests
 __pycache__/

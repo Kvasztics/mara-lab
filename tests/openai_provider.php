@@ -30,6 +30,7 @@ namespace {
     require dirname(__DIR__).'/core/provider/ProviderInterface.php';
     require dirname(__DIR__).'/core/provider/ProviderResponse.php';
     require dirname(__DIR__).'/core/provider/ChatStream.php';
+    require dirname(__DIR__).'/core/provider/ExternalModelMetadata.php';
     require dirname(__DIR__).'/core/provider/OpenAICompatibleProvider.php';
     use mara\core\provider\OpenAICompatibleProvider as Provider;
     use mara\core\provider\HttpFixture as HTTP;

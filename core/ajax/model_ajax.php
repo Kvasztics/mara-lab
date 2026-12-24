@@ -32,6 +32,35 @@ class model_ajax
       $this->MOD  = new Models();
       $this->CHAT = new Chat();
     }
+  public function uploadportrait(): void
+  {
+    User::loggedIn();
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    $token=$_POST['token']??null;
+    $modelId=filter_var($_POST['model_id']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST' || !is_string($token) ||
+        empty($_SESSION['character_card_csrf']) || !hash_equals($_SESSION['character_card_csrf'],$token) || $modelId===false) {
+        http_response_code(403);echo json_encode(['success'=>false,'error'=>LANG['MODEL_PORTRAIT_FORBIDDEN']]);return;
+    }
+    if ($modelId>0) {
+        $model=$this->MOD->getById($modelId);
+        if ($model===null || (!User::isAdmin() && (int)$model['user_id']!==User::id())) {
+            http_response_code(403);echo json_encode(['success'=>false,'error'=>LANG['MODEL_PORTRAIT_FORBIDDEN']]);return;
+        }
+    }
+    $user=User::id();session_write_close();
+    try {
+        $file=$_FILES['image']??null;
+        if (!is_array($file)) throw new \RuntimeException(LANG['MODEL_PORTRAIT_ERROR']);
+        $saved=\mara\core\ModelPortrait::upload($file,$user);
+        echo json_encode(['success'=>true]+$saved,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    } catch (\Throwable $error) {
+        error_log('Mara portrait upload: '.$error->getMessage());http_response_code(400);
+        $safe=in_array($error->getMessage(),[LANG['MODEL_PORTRAIT_ERROR'],LANG['MODEL_PORTRAIT_LIMIT'],LANG['MODEL_PORTRAIT_QUOTA']],true)?$error->getMessage():LANG['MODEL_PORTRAIT_ERROR'];
+        echo json_encode(['success'=>false,'error'=>$safe],JSON_UNESCAPED_UNICODE);
+    }
+  }
 /**
  * Change active model
  *

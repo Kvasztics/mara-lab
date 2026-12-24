@@ -6,6 +6,8 @@ document.addEventListener('DOMContentLoaded', () =>
     const mmproj = document.getElementById('model-mmproj');
     const mmprojField = document.getElementById('model-mmproj-field');
     const remoteInput = document.getElementById('remote-model-id');
+    const metadataPanel = document.getElementById('modelinfo-provider-details');
+    const metadataLabels = metadataPanel ? JSON.parse(metadataPanel.dataset.labels || '{}') : {};
 
     if (!provider || !baseModel || !modelinfo)
       {
@@ -33,6 +35,22 @@ document.addEventListener('DOMContentLoaded', () =>
         const capabilities = document.getElementById(
             'modelinfo-capabilities'
         );
+        if (metadataPanel) {
+            metadataPanel.replaceChildren();
+            for (const [key, label] of Object.entries(metadataLabels.fields || {})) {
+                const value = info[key];
+                if (value === undefined || value === null || value === '' || (key === 'context' && !value)) continue;
+                const row = document.createElement('div');
+                const title = document.createElement('dt'); title.textContent = label;
+                const detail = document.createElement('dd');
+                detail.textContent = typeof value === 'boolean' ? (value ? metadataLabels.yes : metadataLabels.no) : String(value);
+                row.append(title, detail); metadataPanel.append(row);
+            }
+            metadataPanel.closest('details').hidden = provider.value !== 'openai';
+            if (!metadataPanel.childElementCount) {
+                const text = document.createElement('p'); text.textContent = metadataLabels.unknown || '-'; metadataPanel.append(text);
+            }
+        }
 
         if (size)
           {
@@ -73,16 +91,24 @@ document.addEventListener('DOMContentLoaded', () =>
         for (const [id, key] of [['cap-thinking', 'thinking'], ['cap-tools', 'tools']]) {
             const control = document.getElementById(id);
             if (control) {
-                control.disabled = !unknown && !info[key];
+                control.disabled = provider.value === 'openai' ? info[key] === false : !unknown && !info[key];
                 if (control.disabled) control.checked = false;
             }
         }
         if (unknown && capabilities && !capabilities.childNodes.length) {
             const label = document.createElement('span');
-            label.textContent = 'Capabilities not detected';
+            label.textContent = metadataLabels.unknown || 'Capabilities not detected';
             capabilities.appendChild(label);
         }
         modelinfo.value = JSON.stringify(info);
+        const nativeSearch = document.getElementById('cap-web-search');
+        if (nativeSearch) {
+            if (provider.value !== 'openai' || nativeSearch.dataset.nativeService !== 'venice' || info.native_web_search_available === false) {
+                nativeSearch.disabled = true; nativeSearch.checked = false;
+            } else {
+                nativeSearch.disabled = false;
+            }
+        }
       };
 
     const loadModelInfo = async () =>
@@ -106,6 +132,7 @@ document.addEventListener('DOMContentLoaded', () =>
             renderModelInfo(savedInfo);
             return;
         }
+        if (selectedProvider === 'openai') renderModelInfo({capabilities_known: false});
         try
           {
             const data = new FormData();

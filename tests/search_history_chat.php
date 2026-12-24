@@ -19,7 +19,7 @@ namespace mara\database {
     }
 }
 namespace mara\core {
-    class User {public static function id(): int {return 7;}}
+    class User {public static function id(): int {return 7;}public static function name(): string {return 'Tamás';}}
     class App {
         public static function get(string $key,mixed $default=null): mixed {
             return $key==='model' ? ['id'=>7,'provider'=>'fake','parameters'=>['num_ctx'=>4096,'context_limit'=>75,
@@ -68,7 +68,7 @@ namespace mara\core\provider {
     }
 }
 namespace {
-    define('DIR_TPL','/unused');define('LANG',['CHAT_TURN_ERROR'=>'Turn error','CHAT_TURN_NO_REPLY'=>'No reply','STATUS_SHOWRESULTS'=>'Show']);
+    define('DIR_TPL','/unused');define('LANG',['CHAT_TURN_ERROR'=>'Turn error','CHAT_TURN_NO_REPLY'=>'No reply','STATUS_SHOWRESULTS'=>'Show','CHAT_TOOL_RAW'=>'Raw','CHAT_TOOL_RAW_NOTE'=>'Actual tool responses','CHAT_TOOL_COPY'=>'Copy']);
     require dirname(__DIR__).'/core/SearchResults.php';require dirname(__DIR__).'/core/SearchHistory.php';
     require dirname(__DIR__).'/core/tools/ToolInterface.php';require dirname(__DIR__).'/core/tools/ToolRegistry.php';
     $GLOBALS['registry']=new \mara\core\tools\ToolRegistry();
@@ -79,8 +79,8 @@ namespace {
         public function definition(): array {return ['type'=>'function','function'=>['name'=>'search_file']];}
         public function execute(array $args,array $context=[]): mixed {return [];}
     });
-    require dirname(__DIR__).'/core/ToolFeedback.php';
-    require dirname(__DIR__).'/core/Chat.php';
+    require dirname(__DIR__).'/core/ToolResponses.php';require dirname(__DIR__).'/core/ToolFeedback.php';
+    require dirname(__DIR__).'/core/integration/ActiveUserContext.php';require dirname(__DIR__).'/core/Chat.php';
     class TestSearchChat extends \mara\core\Chat {
         public function renderRating(?array $rating): string {return '';}
         public function renderMetrics(array $metrics,array $model): string {return '';}
@@ -94,6 +94,9 @@ namespace {
             return ['show_results',['search_id'=>$search,'index'=>1]];
         },null]);
     check((new TestSearchChat())->send(['message'=>'Search and show one'])['success']===true,'Initial request succeeds');
+    $runtimeSystem=$GLOBALS['provider']->requests[0][0];
+    check($runtimeSystem['role']==='system' && str_contains($runtimeSystem['content'],'"user_id":7') && str_contains($runtimeSystem['content'],'"preferred_name":"Tamás"'),'Actual provider receives the signed-in identity in the preserved first system message');
+    check(\mara\database\mChat::$rows[0]['content']==='Assistant instructions','Runtime identity does not rewrite the saved system prompt');
     $first=\mara\database\mChat::$saved[0];$search=$first['search_state']['searches'][0]['search_id'];
     check(count($first['shown_results'])===1 && count($first['search_state']['shown_ids'])===1,'Actual chat persists full list plus only selected card');
     $firstId=$first['shown_results'][0]['result_id'];

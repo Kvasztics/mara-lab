@@ -22,7 +22,7 @@ if ($memgineUrl !== '' || $memgineKey !== '') {
     }
 }
 $providers = explode(',', $providerList);
-if (array_diff($providers, ['ollama','llamacpp']) || count(array_unique($providers)) !== count($providers) || !in_array($defaultProvider, $providers, true)) {
+if (array_diff($providers, ['ollama','llamacpp','openai']) || count(array_unique($providers)) !== count($providers) || !in_array($defaultProvider, $providers, true)) {
     throw new RuntimeException('Invalid provider selection.');
 }
 foreach (['ollama'=>$ollamaUrl, 'llamacpp'=>$llamaUrl] as $provider=>$url) {

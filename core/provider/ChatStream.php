@@ -63,6 +63,9 @@ final class ChatStream
         $choice = $frame['choices'][0] ?? [];
         $delta = $this->sse ? ($choice['delta'] ?? []) : ($frame['message'] ?? []);
         unset($frame['choices'], $frame['message']);
+        if (is_array($frame['venice_parameters'] ?? null) && is_array($this->response['venice_parameters'] ?? null)) {
+            $frame['venice_parameters'] = array_replace($this->response['venice_parameters'], $frame['venice_parameters']);
+        }
         $this->response = array_replace($this->response, $frame);
         $this->finishReason = $choice['finish_reason'] ?? $this->finishReason;
         $this->done = !$this->sse && ($frame['done'] ?? false) === true;

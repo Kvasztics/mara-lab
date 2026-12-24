@@ -39,7 +39,11 @@
                   if (!empty($modelinfo['context']))
                     $meta[] = number_format((int)$modelinfo['context'], 0, '', ' ').' ctx';
 
-                  echo implode(' · ', $meta);
+                  if (isset($modelinfo['max_output'])) $meta[] = number_format((int)$modelinfo['max_output'], 0, '', ' ').' '.LANG['API_META_OUTPUT_SHORT'];
+                  echo htmlspecialchars(implode(' · ', $meta), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                  if (($provider ?? '') === 'openai' && ($modelinfo['tools'] ?? null) === false) {
+                      echo '<br>'.htmlspecialchars(LANG['API_META_TOOLS_UNSUPPORTED'], ENT_QUOTES, 'UTF-8');
+                  }
                 ?>
               </div>
 

@@ -1,0 +1,26 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom');
+const tick=()=>new Promise(resolve=>setTimeout(resolve,15));
+(async()=>{
+ const labels={yes:'Yes',no:'No',unknown:'Unknown',fields:{tools:'Tools',thinking:'Reasoning',context:'Context',description:'Description',input_usd_per_million:'Input price'}};
+ const html=`<form><select id="model-provider"><option value="openai">API</option></select><select id="base-model"><option value="model-a">model-a</option><option value="model-b">model-b</option></select><input id="modelinfo" value="{}"><input type="checkbox" id="cap-tools" checked><input type="checkbox" id="cap-thinking" checked><input type="checkbox" id="cap-web-search" data-native-service="venice" checked><input id="remote-model-id"><div id="modelinfo-capabilities"></div><details><dl id="modelinfo-provider-details"></dl></details></form>`;
+ const dom=new JSDOM(html,{url:'https://mara.test/main/models/1',runScripts:'outside-only'}),w=dom.window,d=w.document;
+ d.querySelector('#modelinfo-provider-details').dataset.labels=JSON.stringify(labels);
+ w.fetch=async(url,options)=>({ok:true,json:async()=>url.endsWith('providermodels')?{success:true,models:['model-a','model-b']}:{success:true,modelinfo:options.body.get('basemodel')==='model-a'?{capabilities_known:true,tools:false,native_web_search_available:true,context:64000,description:'<img src=x onerror=alert(1)>',input_usd_per_million:0}:{capabilities_known:false,native_web_search_available:false}}});
+ w.eval(fs.readFileSync(path.join(__dirname,'../public/assets/js/model.js'),'utf8'));await tick();await tick();
+ assert.equal(d.querySelector('#cap-tools').disabled,true,'Explicit unsupported tool calling disables Tools');
+ assert.equal(d.querySelector('#cap-tools').checked,false);
+ assert.equal(d.querySelector('#cap-web-search').disabled,false,'Native Venice search does not require function calling');
+ assert.equal(d.querySelector('#cap-web-search').checked,true);
+ assert.equal(d.querySelector('#cap-thinking').disabled,false,'Missing reasoning flag remains user-configurable even if another capability is known');
+ const facts=d.querySelector('#modelinfo-provider-details');
+ assert(facts.textContent.includes('ToolsNo'));assert(facts.textContent.includes('Input price0'));
+ assert.equal(facts.querySelector('img'),null,'Provider description is rendered as text, not markup');
+ assert(facts.textContent.includes('<img src=x'));
+ assert.equal(JSON.parse(d.querySelector('#modelinfo').value).tools,false,'Saved metadata retains explicit false');
+ d.querySelector('#base-model').value='model-b';d.querySelector('#base-model').dispatchEvent(new w.Event('change'));await tick();
+ assert.equal(d.querySelector('#cap-tools').disabled,false,'Unknown model does not inherit previous capability restrictions');
+ assert.equal(d.querySelector('#cap-web-search').disabled,true,'Explicit unsupported native search disables its separate switch');
+ assert.equal(facts.textContent,'Unknown');assert(!facts.textContent.includes('64000'),'Previous model facts cleared');
+ w.close();console.log('PASS model metadata UI: explicit false vs partial unknown, zero rates, safe description text and stale-model clearing.');
+})().catch(error=>{console.error(error);process.exitCode=1;});

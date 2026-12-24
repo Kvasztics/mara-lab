@@ -13,7 +13,7 @@ sudo bash install/install.sh
 
 `--dry-run` checks the platform, target conflicts, and base package status without changing the system. It does not test provider connectivity.
 
-During installation, choose **Ollama**, **llama.cpp**, or **both**. For each provider, choose an existing installation or a new local installation. If using both, choose the default. Then enter the first administrator's name, email, and password.
+During installation, choose **Ollama**, **llama.cpp**, **both**, or **External API only (OpenAI compatible)**. For each provider, choose an existing installation or a new local installation. If using both, choose the default. Then enter the first administrator's name, email, and password.
 
 The installer installs web dependencies, imports the database schema, saves the selected provider settings, generates `config/config.php`, configures nginx, and checks the login page.
 
@@ -27,6 +27,8 @@ The installer installs web dependencies, imports the database schema, saves the 
 The database password is generated automatically. Use the administrator email and password entered during setup to log in.
 
 ## Provider choices
+
+- **External API only:** skips all local model-server installation, binary/model-directory checks and backend connection probes. After login, enter the external chat base URL/token in Settings → System, save, then test the catalogue and create a character. The installer does not collect API tokens. Image API settings are separate. This choice is suitable for a Pi using remote inference; it still installs the normal web/database dependencies. `--check-providers` checks the selection only in this mode, not remote API connectivity.
 
 - **Existing Ollama:** enter the base URL, for example `http://127.0.0.1:11434`. The server must be reachable and respond to `/api/tags`. A remote Ollama server can also be used.
 - **New Ollama:** runs the official Linux installer and enables `ollama.service`. Existing Ollama installations are not overwritten.
@@ -233,8 +235,9 @@ retested end-to-end on the current Pi.
 
 - Python 3 and coreutils are base dependencies for the built-in CAD tool.
 - Memgine is external; install/configure it separately or point Mara to another
-  host using its existing API URL and key settings. Library operations require
-  a configured compatible Memgine API. This installer does not install Memgine.
+  host using its existing API URL and key settings. Without a key, the basic local
+  Library supports uploads, tags and manual descriptions. Automated analysis and
+  semantic retrieval require the compatible remote service. This installer does not install Memgine.
 - Trefle and OpenFarmPlanner need tokens in per-model tool settings. Other public
   APIs still need outbound internet access.
 - OpenPlantDB requires a separately downloaded local snapshot:
@@ -254,3 +257,22 @@ the separate `/opt/mara-mcp` Python SDK environment; it does not install an MCP
 server or alter a STACON environment. Then enable `mcp_connect` for a model and
 configure its server URL, private key and explicitly allowed remote tool names.
 See [MCP_CLIENT.md](../docs/MCP_CLIENT.md) for STACON setup and current limits.
+
+## Basic Library on small machines
+
+Without a Memgine key, Library now stores private files locally under
+`var/library/`, with uploads, downloads, tags and manual descriptions.
+The installer creates the web-worker-owned directory. Automatic analysis and
+semantic search still require Memgine; see `docs/LOCAL_LIBRARY.md` for limits,
+backups and the separate local/remote storage behavior.
+
+The general Settings page also exposes the existing shared external image API
+URL/token and exact chat image model ID; it uses the same configuration as MaraImg.
+
+## Additional user accounts
+
+After installation, run `sudo bash scripts/create-user.sh` from the application
+root, in an interactive terminal. It prompts privately for the account data and
+creates an ordinary user, never an administrator. The helper uses existing DB
+credentials and does not require phpMyAdmin. See
+[active-user context and accounts](../docs/ACTIVE_USER_ACCOUNTS.md).

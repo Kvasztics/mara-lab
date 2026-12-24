@@ -4215,3 +4215,16 @@ img {
 }
 .remote-model-entry input { flex: 1; }
 .remote-model-entry button { flex-shrink: 0; white-space: nowrap; }
+
+.model-api-metadata { margin: 12px 0; font-size: .88rem; }
+.model-api-metadata summary { cursor: pointer; }
+.model-api-metadata p { color: #64748b; line-height: 1.5; }
+.model-api-metadata dl > div { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr); gap: 12px; padding: 5px 0; border-bottom: 1px solid #e5e7eb; }
+.model-api-metadata dt { color: #64748b; }
+.model-api-metadata dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#modelImageModal .image-modal-content { display: flex; flex-direction: column; max-height: 90vh; max-height: 90dvh; margin: 5vh auto; }
+#modelImageModal .image-modal-header, #modelImageModal .image-modal-footer { flex-shrink: 0; }
+#modelImageModal .image-modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#modelImageModal .model-portrait-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#modelImageModal #model-portrait-status { overflow-wrap: anywhere; }

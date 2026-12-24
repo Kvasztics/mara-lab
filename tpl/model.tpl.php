@@ -294,6 +294,30 @@
                             if (!empty($modelinfo['thinking'])) $baseCapabilities[] = 'Thinking';
                           ?>
 
+                            <?php $externalMetaLabels = [
+                                'yes'=>LANG['API_META_YES'], 'no'=>LANG['API_META_NO'], 'unknown'=>LANG['API_META_UNKNOWN'],
+                                'fields'=>[
+                                    'display_name'=>LANG['API_META_NAME'], 'owned_by'=>LANG['API_META_OWNER'],
+                                    'description'=>LANG['API_META_DESCRIPTION'], 'context'=>LANG['API_META_CONTEXT'],
+                                    'max_output'=>LANG['API_META_OUTPUT'], 'size'=>LANG['MODEL_PARAMETERS'],
+                                    'quantization'=>LANG['MODEL_QUANTIZATION'], 'active_parameters'=>LANG['API_META_ACTIVE'],
+                                    'tools'=>LANG['API_META_TOOLS'], 'vision'=>LANG['API_META_VISION'],
+                                    'video'=>LANG['API_META_VIDEO'], 'audio'=>LANG['API_META_AUDIO'],
+                                    'thinking'=>LANG['API_META_THINKING'], 'provider_web_search'=>LANG['API_META_WEB'],
+                                    'structured_output'=>LANG['API_META_STRUCTURED'], 'privacy'=>LANG['API_META_PRIVACY'],
+                                    'available_on_current_plan'=>LANG['API_META_PLAN'], 'gated'=>LANG['API_META_GATED'],
+                                    'offline'=>LANG['API_META_OFFLINE'], 'status'=>LANG['API_META_STATUS'],
+                                    'availability'=>LANG['API_META_AVAILABILITY'], 'model_class'=>LANG['API_META_CLASS'],
+                                    'license'=>LANG['API_META_LICENSE'], 'input_usd_per_million'=>LANG['API_META_PRICE_INPUT'],
+                                    'output_usd_per_million'=>LANG['API_META_PRICE_OUTPUT'], 'metadata_endpoint'=>LANG['API_META_SOURCE'],
+                                    'metadata_checked_at'=>LANG['API_META_CHECKED'],
+                                ],
+                            ]; ?>
+                            <details <?= ($provider ?? '') === 'openai' ? '' : 'hidden' ?> class="model-api-metadata">
+                              <summary><?= htmlspecialchars(LANG['API_META_TITLE'], ENT_QUOTES, 'UTF-8') ?></summary>
+                              <p><?= htmlspecialchars(LANG['API_META_HELP'], ENT_QUOTES, 'UTF-8') ?></p>
+                              <dl id="modelinfo-provider-details" data-labels="<?= htmlspecialchars(json_encode($externalMetaLabels, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>"></dl>
+                            </details>
                             <div class="model-base-capabilities" id="modelinfo-capabilities">
                           <?php if (empty($baseCapabilities) && (($modelinfo['capabilities_known'] ?? (($provider ?? '') === 'llamacpp' ? false : true)) === false)) { ?>
                               <span>Capabilities not detected</span>
@@ -1151,6 +1175,10 @@
     $unknownCapabilities = ($modelinfo['capabilities_known'] ?? (($provider ?? '') === 'llamacpp' ? false : true)) === false;
     $supportsThinking = $unknownCapabilities || !empty($modelinfo['thinking']);
     $supportsTools    = $unknownCapabilities || !empty($modelinfo['tools']);
+    if (($provider ?? '') === 'openai') {
+        $supportsThinking = ($modelinfo['thinking'] ?? null) !== false;
+        $supportsTools = ($modelinfo['tools'] ?? null) !== false;
+    }
 ?>
 
 <section
@@ -1193,13 +1221,14 @@
                     <input
                         type="checkbox"
                         id="cap-web-search"
+                        data-native-service="<?= strtolower((string)parse_url((string)\mara\core\App::get('provider.openai.url', ''), PHP_URL_HOST)) === 'api.venice.ai' && parse_url((string)\mara\core\App::get('provider.openai.url', ''), PHP_URL_PATH) === '/api/v1' ? 'venice' : '' ?>"
                         name="cap_web_search"
                         value="1"
                         <?php echo !empty($capabilities['web_search']) ? 'checked' : ''; ?>>
                     <span class="switch-slider"></span>
                 </label>
                 <span class="model-switch-description">
-                    <?php echo LANG['MODEL_CAP_WEB_SEARCH_HELP']; ?>
+                    <?php echo LANG['MODEL_NATIVE_HELP']; ?>
                 </span>
             </div>
         </div>
@@ -1574,26 +1603,7 @@
 
 
 
-<!-- KÉP MODAL -->
-<div id="modelImageModal" class="image-modal">
-  <div class="image-modal-content">
-
-    <div class="image-modal-header">
-      <span>Kép hozzáadása</span>
-      <button type="button" class="image-modal-close" onclick="closeImageModal('modelImageModal')">×</button>
-    </div>
-    <div class="image-modal-body">
-      <div class="main-gallery-grid">
-        <?php echo $modelimages; ?>
-      </div>  
-    </div>
-    <div class="image-modal-footer">
-      <input type="hidden" name="newModelImage" id="newModelImage">
-      <button type="button" onclick="closeImageModal('modelImageModal')">OK</button>
-    </div>
-
-  </div>
-</div>
+<?php include DIR_TPL.'/model_portrait.tpl.php'; ?>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

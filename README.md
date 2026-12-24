@@ -1,6 +1,6 @@
 # Mara Lab
 
-**A local AI playground for roleplay, persistent character memory, and exploring model behavior.**
+**An AI workspace for character chat, local or external models, tools, images and persistent memory.**
 
 ![Mara Lab — character chat with Emotional Ball and user interaction ratings](docs/screenshots/maralab-chat-demo.png)
 
@@ -26,7 +26,11 @@ Mara Lab is built with PHP and JavaScript. No application framework is required.
 
 ### Model providers
 
-Mara Lab currently supports **Ollama** and **llama.cpp**. Use one or both, choose a default provider, and create Mara characters around available base models. Further provider support is planned.
+Mara Lab supports **Ollama**, **llama.cpp**, and **external OpenAI-compatible Chat Completions APIs**, including Venice and Featherless. A Raspberry Pi can serve the interface and tools while inference runs through an external API; a local GPU is not required for this setup.
+
+Configure the external chat base URL/token in Settings, then select an exact provider model ID in the character editor. Chat and image API credentials are separate. The model selectors filter by the active engine. Only one external chat endpoint/account is configured at a time; switching services requires matching model IDs.
+
+The editor displays available provider metadata: context and output limits, descriptions, capabilities, prices and other optional fields. Missing values remain unknown. Connection testing reads the model catalogue; a successful test does not guarantee generation access or tool support. See [external chat setup](docs/EXTERNAL_API.md), [model information and diagnostics](docs/EXTERNAL_MODEL_METADATA.md), and [model selectors](docs/MODEL_SELECTOR.md).
 
 A Mara model configuration combines a base model with its prompts, character profile, generation settings, and enabled tools. Multiple characters can therefore explore different behavior using the same base model.
 
@@ -38,7 +42,7 @@ Profile and context memories are scoped to the client, user, and model. Project 
 
 ### Character cards and roleplay
 
-Import Tavern **V1, V2 and V3 character cards** as JSON or PNG from the model management page. Imports open in the character editor for review before saving as a new character. Select a local provider and base model; imported cards do not automatically enable tools.
+Import Tavern **V1, V2 and V3 character cards** as JSON or PNG from the model management page. Imports open in the character editor for review before saving as a new character. Select a provider and base model; imported cards do not automatically enable tools.
 
 - **Portable export:** download characters as JSON or portrait PNG. New Mara characters export as V2; imported V3 cards retain their format. V1 imports are converted to V2, with extra legacy fields preserved.
 - **Mara settings:** a namespaced extension carries supported generation parameters and the Psyché profile. Psyché memory is excluded by default and can be included explicitly when exporting. Cards without supported parameter extensions use Mara defaults.
@@ -48,13 +52,29 @@ Import Tavern **V1, V2 and V3 character cards** as JSON or PNG from the model ma
 
 Original card fields and unknown extensions are retained. Lorebooks, alternate greetings and post-history instructions are preserved for export but are not yet used by chat. CHARX archives and additional card assets are not currently supported. This is character-card interoperability, not complete support for every Tavern frontend feature.
 
+### Library and user accounts
+
+Library works **without Memgine**: upload files, preview supported types, download/delete them, add manual descriptions and tags, and filter by tag. Local `search_file` searches filename, tag and description keywords; it does not read document contents or provide semantic retrieval. Files are private per account and stored outside the web root. With Memgine configured, Library uses that separate service; switching modes does not migrate files. See [local Library](docs/LOCAL_LIBRARY.md).
+
+An interactive [account creation helper](docs/ACTIVE_USER_ACCOUNTS.md) creates ordinary users with hashed passwords. Public and personal characters, conversations and Library ownership remain distinct. Each chat request includes the signed-in user's chosen display name and ID in the first system message; saved character prompts are preserved. The chosen name is used as the form of address rather than guessing a first name from a full name.
+
 ### Built-in and custom tools
 
 | Tool | Purpose |
 | --- | --- |
-| `search_web` | Search through a configured web-search service. |
+| `search_web` | Search through a configured compatible web-search service, such as SearXNG. |
 | `search_images` | Find existing images through SearXNG, returning image URLs, thumbnails and source page links. |
 | `visit_webpage` | Retrieve web-page content for the model. |
+| `search_file` | Find private Library files by filename, tags or description; content/semantic capabilities depend on the Library backend. |
+| `show_results` | Display selected saved file, image or web results and continue previous result lists. |
+| `trefle_lookup` | Read botanical and growth data from Trefle with a configured API token. |
+| `openplantdb_lookup` | Query a separately installed local OpenPlantDB snapshot. |
+| `plantsolve_lookup` | Read public PlantSolve care guides and related documentation with attribution. |
+| `openfarmplanner_query` | Read a configured private OpenFarmPlanner project; no project writes. |
+| `agrifood_query` | Discover and query supported European Commission agricultural market datasets. |
+| `mcp_connect` | Discover and call explicitly allowed tools on a configured Streamable HTTP MCP server, including STACON. |
+| `create_cad` | Create structured 2D geometry as DXF, SVG preview and JSON. |
+| `cad_program` | Create or revise owned 2D CAD artifacts with a restricted drawing language. |
 | `generate_image` | Generate images through a configured image backend, retaining the prompts for later inspection. |
 | `rate_user` | Record the model's assessment of the user's interaction. |
 | `update_memory` | Update persistent memory for the current Psyché. |
@@ -62,15 +82,26 @@ Original card fields and unknown extensions are retained. Lorebooks, alternate g
 
 Tools can be enabled per model. Custom tools can be added by implementing the [tool interface](core/tools/ToolInterface.php) and following the existing registration and execution conventions in [core/tools](core/tools). Tool use depends on the selected model's capabilities and configuration. Web search and image generation require separately configured services.
 
+The model's **Web Search capability switch** separately permits native Venice search in automatic mode, where supported. It is independent of function tools and does not provide generic built-in search for every OpenAI-compatible service. The `search_web` tool still needs its own search endpoint. See [native search and portraits](docs/PORTRAITS_NATIVE_SEARCH.md).
+
+Tool results can be inspected in each reply's raw tool-response panel. Model Communication logs include credential-filtered provider error bodies and truncation markers, making API rejections diagnosable.
+
+Tool setup guides: [Trefle](docs/TREFLE_TOOL.md), [OpenPlantDB](docs/OPENPLANTDB_TOOL.md), [PlantSolve](docs/PLANTSOLVE_TOOL.md), [OpenFarmPlanner](docs/OPENFARMPLANNER_TOOL.md), [Agrifood](docs/AGRIFOOD_TOOL.md), [MCP client](docs/MCP_CLIENT.md).
+
 ### MaraImg
 
-MaraImg is the dedicated image workspace, with selectable Forge and Qwen Image 2.1 backends through stable-diffusion.cpp. It includes image generation, a personal gallery, image metadata viewing and prompt reuse.
+MaraImg is the dedicated image workspace, with **Forge**, **Qwen Image 2.1 via stable-diffusion.cpp**, and **external image APIs**. A personal gallery retains generated images, metadata and reusable prompts.
 
-- **Forge:** batch generation, image-to-image processing, upscaling, progress reporting and generation interruption.
-- **Qwen Image 2.1:** text-to-image generation and reference-image editing. The current editing workflow uses tested 992 × 992 and 1152 × 864 sizes.
-- Upload a local image or select a gallery image as input. Administrators can control configured local backend services.
+- **Forge:** batch generation, image-to-image processing, upscaling, progress and interruption.
+- **Qwen Image 2.1:** text generation, ordered multiple reference images, sequential 1/2/4-image requests, shared editing/generation sizes and aspect-ratio labels, native high-resolution presets, VAE tiling and an optional transparency prompt mode. Actual size, alpha output and performance depend on the model/server and hardware.
+- **Browser editors:** crop images with free or fixed aspect ratios; add editable visual annotations to Qwen references. These marks are visual instructions, not a Forge inpainting mask.
+- **Gallery:** individual or select-all toggles, selected-image deletion and ZIP download.
+- **Diagnostics and runtime:** per-user application events in the Image Settings tab, separate backend timeouts, and optional managed local service launch settings.
+- **External APIs:** OpenAI-compatible and Venice profiles with a separate URL/token, model catalogue and exact model ID, generation and supported single-image editing. Settings shares the same image profile with MaraImg; chat's `generate_image` tool uses its explicitly selected image model. Local GPU software is unnecessary for external requests.
 
-Image backends and their models must be installed and configured separately. Available operations depend on the selected backend.
+Upload a local reference or choose one from the gallery. Portraits can also be uploaded directly from the scrollable character-image picker.
+
+Local image backends and weights require separate installation. External API usage is billed by the chosen provider. Available operations and parameters depend on the selected backend/model. See [image workspace details](docs/IMAGE_IMPROVEMENTS.md) and [external image APIs](docs/EXTERNAL_IMAGE_API.md).
 
 ### RAG knowledge management
 
@@ -105,7 +136,7 @@ They are not applied to Ollama requests.
 ### Image understanding
 
 Upload an image in chat and discuss it with a vision-capable model.
-Both the Ollama and llama.cpp integrations support image inputs.
+Ollama, llama.cpp and the external Chat Completions adapter support image message inputs; the selected model/API must accept them.
 For llama.cpp, configure the matching multimodal projector when required
 by the selected model.
 
@@ -117,7 +148,7 @@ English and Hungarian UI translations, character portraits, conversation managem
 
 ## Getting started
 
-The current installer targets **Debian 13**, with **ARM64 or x86_64** and systemd. It installs the web application with nginx, PHP 8.4, and MariaDB, creates the database and initial administrator, and asks which model providers to configure.
+The current installer targets **Debian 13**, with **ARM64 or x86_64** and systemd. It installs the web application with nginx, PHP 8.4, and MariaDB, creates the database and initial administrator, and asks which model providers to configure, including an external-API-only choice.
 
 ```bash
 git clone https://github.com/Kvasztics/mara-lab.git
@@ -134,13 +165,15 @@ http://YOUR_SERVER:8081/auth/login
 
 Use the administrator credentials entered during installation. In Settings, review the provider configuration and select your UI language. Then create your first Mara model and character.
 
+**External-API-only installations require no local inference server or model weights.** Enter the chat URL/token in Settings after login; configure image APIs separately if needed.
+
 **Installing a backend does not download an AI model.** Existing Ollama servers must be running during setup. Existing llama.cpp installations require a local executable and a readable GGUF model directory. New llama.cpp installation currently builds a CPU backend.
 
 See the [installation guide](install/README.md) for provider choices, alternate ports and paths, and troubleshooting. Installer prompts and messages are in English.
 
 ## Current status and next steps
 
-A fresh Mara application and database have been tested on a Raspberry Pi 4 with an existing llama.cpp backend. The English interface has also been checked in the installed application. Installation of new Ollama and llama.cpp backends on a clean system still needs end-to-end validation.
+A fresh Mara application and database have been tested on a Raspberry Pi 4, with local llama.cpp and external API chat/image workflows tested in the installed application. Installer source-copy/provider-selection checks run in isolation. The new external-API-only bootstrap and installation of new Ollama/llama.cpp backends still need a full clean-machine end-to-end test.
 
 Planned work includes:
 
@@ -148,7 +181,7 @@ Planned work includes:
 - Additional providers and tools.
 - Broader installation testing.
 
-Available capabilities depend on the chosen base model, hardware, and external services. The installer supports new installations; it does not upgrade an existing Mara installation.
+Available capabilities depend on the chosen base model, hardware, and external services. The installer supports new installations; it does not upgrade an existing Mara installation. It copies its current source tree, so ordinary feature changes need an up-to-date source checkout rather than a newly generated installer. Dependency, schema, permission and bootstrap changes do require installer updates.
 
 ## Development
 

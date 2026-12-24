@@ -1,4 +1,4 @@
-// User files are owned and stored by Memgine; base64 is transport-only.
+// User files use the configured private backend; base64 is transport-only.
 (() => {
     const root = document.getElementById('user-library');
     if (!root) return;

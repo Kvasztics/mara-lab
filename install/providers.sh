@@ -20,14 +20,18 @@ collect_providers() {
   local selection action
   OLLAMA_ACTION=none LLAMA_ACTION=none
   OLLAMA_URL='' LLAMA_URL='' LLAMA_BINARY='' LLAMA_MODELS=''
-  echo 'Provider: 1) Ollama  2) llama.cpp  3) both'
+  echo 'Provider: 1) Ollama  2) llama.cpp  3) both  4) External API only (OpenAI compatible)'
   while true; do
     read -r -p 'Selection: ' selection || die 'Input cancelled.'
     case "$selection" in 1) PROVIDERS=ollama; DEFAULT_PROVIDER=ollama; break;;
       2) PROVIDERS=llamacpp; DEFAULT_PROVIDER=llamacpp; break;;
-      3) PROVIDERS=ollama,llamacpp; break;; esac
-    echo 'Enter 1, 2 or 3.'
+      3) PROVIDERS=ollama,llamacpp; break;;
+      4) PROVIDERS=openai; DEFAULT_PROVIDER=openai; break;; esac
+    echo 'Enter 1, 2, 3 or 4.'
   done
+  if [[ $selection == 4 ]]; then
+    echo 'No local model backend will be installed or checked. Configure the external API URL/token in Mara Settings after login.'
+  fi
   if [[ $selection == 3 ]]; then
     choose action 'Default: 1) Ollama  2) llama.cpp: '
     if [[ $action == 1 ]]; then DEFAULT_PROVIDER=ollama; else DEFAULT_PROVIDER=llamacpp; fi

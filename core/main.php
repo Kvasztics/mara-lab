@@ -561,6 +561,9 @@ public function settings($var = []): void
     if (User::isAdmin()) {
         $_SESSION['memory_settings_csrf'] ??= bin2hex(random_bytes(32));
         $pagedata['memoryToken'] = $_SESSION['memory_settings_csrf'];
+        $pagedata['externalImage'] = \mara\core\integration\ExternalImageSettings::forEditor(
+            \mara\core\integration\ExternalImageSettings::read()
+        );
         try {
             $pagedata['memoryModels'] = (new \mara\core\provider\ProviderManager())->getLlamaCppModelOptions();
         } catch (\RuntimeException) {
@@ -668,6 +671,21 @@ public function logread($var = []): void
 public function settingssave($var = []): void
   {
     User::loggedIn();
+    if (isset($_POST['image_api'])) {
+        $token = $_POST['image_api_csrf'] ?? null;
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !User::isAdmin() ||
+            !is_string($token) || $token === '' ||
+            !hash_equals($_SESSION['memory_settings_csrf'] ?? '', $token)) {
+            http_response_code(403); exit(LANG['IMG_API_ERROR_FORBIDDEN']);
+        }
+        if (!is_array($_POST['image_api']) || ($_POST['image_backend'] ?? '') !== 'external') {
+            http_response_code(400); exit(LANG['IMG_API_ERROR_CONFIG']);
+        }
+        $values = $_POST['image_api'];
+        $values['clear_key'] = ($values['clear_key'] ?? '') === '1';
+        try { $this->SET->saveImageApi($values); }
+        catch (\Throwable) { http_response_code(400); exit(LANG['IMG_API_ERROR_CONFIG']); }
+    }
     if (isset($_POST['external_api'])) {
         $token=$_POST['external_api_csrf'] ?? null;
         if(($_SERVER['REQUEST_METHOD'] ?? '')!=='POST'||!User::isAdmin()||!is_string($token)||$token===''||!hash_equals($_SESSION['memory_settings_csrf'] ?? '',$token)) {

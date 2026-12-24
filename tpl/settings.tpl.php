@@ -272,6 +272,42 @@ const voiceData = <?= json_encode(
                   ) ?>"
                   placeholder="http://127.0.0.1:7861">
               </div>
+              <?php if (isset($externalImage)): ?>
+              <fieldset id="settings-image-api" style="border:0;padding:0;margin:20px 0 0;min-width:0"
+                <?= \mara\core\App::get('system.image_backend') === 'external' ? '' : 'hidden disabled' ?>>
+                <input type="hidden" name="image_api_csrf" value="<?= htmlspecialchars($memoryToken ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                <p><?= htmlspecialchars(LANG['IMG_API_SHARED_HELP'], ENT_QUOTES, 'UTF-8') ?></p>
+                <div class="settings-field">
+                  <label for="settings-image-api-profile"><?= LANG['IMG_API_PROFILE'] ?></label>
+                  <select id="settings-image-api-profile" name="image_api[profile]">
+                    <option value="openai" <?= $externalImage['profile'] === 'openai' ? 'selected' : '' ?>>OpenAI-compatible</option>
+                    <option value="venice" <?= $externalImage['profile'] === 'venice' ? 'selected' : '' ?>>Venice</option>
+                  </select>
+                </div>
+                <div class="settings-field">
+                  <label for="settings-image-api-url"><?= LANG['IMG_API_URL'] ?></label>
+                  <input id="settings-image-api-url" type="url" name="image_api[url]" required maxlength="2048" value="<?= htmlspecialchars($externalImage['url'], ENT_QUOTES, 'UTF-8') ?>">
+                </div>
+                <div class="settings-field">
+                  <label for="settings-image-api-key"><?= LANG['IMG_API_KEY'] ?></label>
+                  <div><input id="settings-image-api-key" type="password" name="image_api[api_key]" value="" autocomplete="new-password" maxlength="4096">
+                  <small><?= LANG[$externalImage['key_configured'] ? 'IMG_API_KEY_SAVED' : 'IMG_API_KEY_EMPTY'] ?> <?= LANG['IMG_API_KEY_HELP'] ?></small></div>
+                </div>
+                <div class="settings-field">
+                  <label for="settings-image-api-clear"><?= LANG['IMG_API_CLEAR_KEY'] ?></label>
+                  <span class="switch"><input id="settings-image-api-clear" type="checkbox" name="image_api[clear_key]" value="1"><span class="switch-slider"></span></span>
+                </div>
+                <div class="settings-field">
+                  <label for="settings-image-api-model"><?= LANG['IMG_API_TOOL_MODEL'] ?></label>
+                  <div><input id="settings-image-api-model" type="text" name="image_api[tool_model]" maxlength="256" value="<?= htmlspecialchars($externalImage['tool_model'], ENT_QUOTES, 'UTF-8') ?>">
+                  <small><?= LANG['IMG_API_TOOL_MODEL_HELP'] ?></small></div>
+                </div>
+                <div class="settings-field">
+                  <label for="settings-image-api-timeout"><?= LANG['IMG_API_TIMEOUT'] ?></label>
+                  <input id="settings-image-api-timeout" type="number" name="image_api[timeout]" min="30" max="1800" required value="<?= (int)$externalImage['timeout'] ?>">
+                </div>
+              </fieldset>
+              <?php endif; ?>
             </div>
 
 </section>
@@ -1221,4 +1257,4 @@ const voiceData = <?= json_encode(
         </div>
         </form>
       </section>
-      
+<script src="<?= DIR_JS ?>/image-api-settings.js" defer></script>

@@ -18,6 +18,9 @@
                 </select>
             </form>
         </header>
+        <?php if (!\mara\core\Memgine::enabled()): ?>
+        <p class="library-storage-note"><?= htmlspecialchars(LANG['LIB_LOCAL_NOTE'], ENT_QUOTES, 'UTF-8') ?></p>
+        <?php endif; ?>
         <p id="library-status" role="status"></p>
         <p id="library-quota"></p>
         <ul id="library-results" class="library-results"></ul>

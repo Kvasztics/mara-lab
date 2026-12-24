@@ -45,11 +45,13 @@ final class LogViewer
                 throw new \RuntimeException('Csak normál naplófájl olvasható.');
             }
             $size = (int)$stat['size'];
-            $offset = max(0, $size - 262144);
+            // Communication entries can contain a bounded 1 MiB raw error body.
+            $maxBytes = $source === 'communication' ? 4 * 1024 * 1024 : 262144;
+            $offset = max(0, $size - $maxBytes);
             if (fseek($handle, $offset) !== 0) {
                 throw new \RuntimeException('A napló nem olvasható.');
             }
-            $text = stream_get_contents($handle, 262144);
+            $text = stream_get_contents($handle, $maxBytes);
             if ($text === false) {
                 throw new \RuntimeException('A napló olvasása sikertelen.');
             }

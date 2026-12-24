@@ -35,6 +35,8 @@ namespace mara\core\provider {
 namespace {
     require dirname(__DIR__).'/core/App.php';
     require dirname(__DIR__).'/core/main.php';
+    require dirname(__DIR__).'/core/integration/ExternalImageException.php';
+    require dirname(__DIR__).'/core/integration/ExternalImageSettings.php';
     define('DIR_TPL','/unused');define('DIR_HOST','https://mara.test');define('PROVIDERS',['llamacpp','ollama','openai']);
     define('LANG',['SETTINGS_RUNNING'=>'OK','SETTINGS_STOPPED'=>'FAIL','EXTERNAL_ERROR_FORBIDDEN'=>'FORBIDDEN','EXTERNAL_ERROR_CONFIG'=>'CONFIG','MSG_SAVE_OK'=>'SAVED']);
     use mara\core\User;use mara\core\Settings;use mara\core\App;use mara\core\provider\ProviderFactory;

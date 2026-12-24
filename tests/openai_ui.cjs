@@ -25,7 +25,7 @@ async function boot(html, script, setup) {
     <input type="checkbox" id="cap-tools"><input type="checkbox" id="cap-thinking">
     <div id="model-mmproj-field"></div></form>`, 'public/assets/js/model.js', window => {
       window.fetch = async (url, options) => {
-        if (url.endsWith('providermodels')) return {json:async()=>failCatalogue ? {success:false} : {success:true,models:['owner/a','owner/b']}};
+        if (url.endsWith('providermodels')) return {ok:true,json:async()=>failCatalogue ? {success:false} : {success:true,models:['owner/a','owner/b']}};
         return {json:async()=>({success:true,modelinfo:{capabilities_known:false}})};
       };
     });
