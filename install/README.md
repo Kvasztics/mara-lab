@@ -276,3 +276,21 @@ root, in an interactive terminal. It prompts privately for the account data and
 creates an ordinary user, never an administrator. The helper uses existing DB
 credentials and does not require phpMyAdmin. See
 [active-user context and accounts](../docs/ACTIVE_USER_ACCOUNTS.md).
+
+## Browser text-to-speech
+
+Browser speech synthesis requires no additional Pi package, speech service or
+model download. It is offered automatically in Voice management and the Voices
+provider selector. Save a browser voice profile and assign it to a model.
+The existing voices table stores its parameters; no schema migration is needed.
+Available voices come from the viewing device, not the server.
+See [browser speech](../docs/BROWSER_SPEECH.md).
+
+## Optional Edge online speech
+
+After installing/updating the application, run `sudo bash install/edge-tts.sh`
+from its root. This installs the isolated optional SDK environment; it does not
+run a daemon or download model weights. Then test the catalogue in Voice
+management and create an Edge voice profile. Internet access is required and
+this third-party integration is not an official Microsoft API. See
+[Edge online setup](../docs/EDGE_ONLINE_SPEECH.md).

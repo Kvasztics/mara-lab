@@ -19,6 +19,7 @@ use mara\core\Template;
 
 final class Models
 {
+    public function portraitInUse(string $filename): bool {return $this->repository->portraitInUse($filename);}
     private mModels $repository;
     private mPsyche $psyche;
     private Voices  $voices;

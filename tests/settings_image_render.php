@@ -8,6 +8,7 @@ require dirname(__DIR__).'/core/integration/ExternalImageSettings.php';
 define('LANG', parse_ini_file(dirname(__DIR__).'/public/assets/languages/'.(($argv[1] ?? 'en') === 'hu' ? 'hu' : 'en').'.ini'));
 define('DIR_HOST', 'https://mara.test');
 define('DIR_JS', DIR_HOST.'/assets/js');
+define('DIR_TPL',dirname(__DIR__).'/tpl');
 \mara\core\App::init(['system'=>['image_backend'=>'external', 'provider'=>'openai']]);
 $providerdata=['openai'=>['url'=>'https://chat.example.test/v1'], 'llamacpp'=>[], 'ollama'=>[]];
 $voices=$voiceproviders=$memoryModels=$logSources=[];

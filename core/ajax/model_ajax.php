@@ -61,6 +61,21 @@ class model_ajax
         echo json_encode(['success'=>false,'error'=>$safe],JSON_UNESCAPED_UNICODE);
     }
   }
+  public function deleteportrait(): void
+  {
+    User::loggedIn();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $token=$_POST['token']??null;$name=$_POST['filename']??null;
+    if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!is_string($token)||$token===''||!hash_equals($_SESSION['character_card_csrf']??'',$token)||!is_string($name)) {
+        http_response_code(403);echo json_encode(['success'=>false,'error'=>LANG['MODEL_PORTRAIT_FORBIDDEN']]);return;
+    }
+    try {
+        \mara\core\ModelPortrait::delete($name,User::id(),User::isAdmin(),fn($file)=>$this->MOD->portraitInUse($file));
+        echo json_encode(['success'=>true,'fallback'=>DIR_HOST.'/assets/img/models/noimage.png']);
+    } catch(\Throwable $e) {
+        $safe=in_array($e->getMessage(),[LANG['MODEL_PORTRAIT_FORBIDDEN'],LANG['MODEL_PORTRAIT_IN_USE']],true)?$e->getMessage():LANG['MODEL_PORTRAIT_DELETE_ERROR'];
+        http_response_code(409);echo json_encode(['success'=>false,'error'=>$safe],JSON_UNESCAPED_UNICODE);
+    }
+  }
 /**
  * Change active model
  *

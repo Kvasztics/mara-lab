@@ -48,6 +48,7 @@ final class VoiceManager
     {
         return match (strtolower(trim($name))) {
             'xtts', 'f5tts' => new XTTSProvider(App::get('tts.xtts', [])),
+            'edge' => new EdgeProvider(),
             'piper' => new PiperProvider(App::get('tts.piper', [])),
             'espeak' => new ESpeakProvider(App::get('tts.espeak', [])),
             default => throw new \RuntimeException('Unknown voice provider.'),

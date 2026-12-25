@@ -6,3 +6,9 @@ Mara Lab's original code is licensed under the GNU Affero General Public
 License version 3 only (SPDX: AGPL-3.0-only). See LICENSE.
 
 Third-party components, models and assets remain subject to their own licenses.
+
+Optional Edge online speech uses edge-tts as a separately installed dependency:
+https://github.com/rany2/edge-tts
+Its package and dependencies retain their respective licenses (the pinned
+edge-tts 7.4.2 distribution declares LGPL-3.0-only AND MIT). They are not vendored
+in the Mara source tree.

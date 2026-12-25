@@ -17,7 +17,7 @@
         getSettings('<?php echo DIR_HOST.'/main/jssettings'; ?>');
     </script>
 
-    <script src="<?php echo DIR_JS.'/scripts.js?ver=2.1'; ?>"></script>
+    <script src="<?php echo DIR_JS.'/scripts.js?ver=20261225'; ?>"></script>
     <script src="<?php echo DIR_JS.'/marked.min.js'; ?>"></script>
     <script src="<?php echo DIR_JS.'/syntax.js'; ?>"></script>
     <script src="<?php echo DIR_JS.'/model.js?ver=2.1'; ?>"></script>

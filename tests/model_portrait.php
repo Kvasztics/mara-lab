@@ -9,6 +9,7 @@ namespace mara\core {
         public static function isAdmin(): bool { return self::$admin; }
     }
     final class Models {
+        public function portraitInUse(string $name): bool {return in_array($name,$GLOBALS['portraitUsed']??[],true);}
         public function getById(int $id): ?array { return in_array($id,[1,2],true)?['id'=>$id,'user_id'=>$id===1?7:8]:null; }
     }
 }
@@ -43,6 +44,22 @@ namespace {
         check($result['success'] && preg_match('/\Aportrait_7_[a-f0-9]{32}\.png\z/D',$result['filename'])===1,'Actual raster MIME determines random server filename; user filename cannot control path or extension');
         $path=DIR_ROOT.'/public/assets/img/models/'.$result['filename'];
         check(file_get_contents($path)===$png && (fileperms($path)&0777)===0644,'Uploaded bytes preserved with public portrait permissions');
+        $delete=function(array $post)use($controller){$_POST=$post;ob_start();$controller->deleteportrait();return json_decode(ob_get_clean(),true);};
+        $bad=$delete(['token'=>'wrong','filename'=>$result['filename']]);check(!$bad['success']&&is_file($path),'Delete CSRF protects file');
+        $GLOBALS['portraitUsed']=[$result['filename']];
+        $bad=$delete(['token'=>'portrait-csrf','filename'=>$result['filename']]);check(!$bad['success']&&is_file($path),'Used portrait protected');
+        $GLOBALS['portraitUsed']=[];
+        $bad=$delete(['token'=>'portrait-csrf','filename'=>'../fixture-upload']);check(!$bad['success']&&is_file($GLOBALS['portraitFixture']),'Traversal rejected');
+        check(!\mara\core\ModelPortrait::canDelete('noimage.png',7,true),'Fallback portrait protected');
+        check(!\mara\core\ModelPortrait::canDelete('portrait_8_'.str_repeat('a',32).'.png',7,false),'Other user upload protected');
+        $disposable='portrait_7_'.str_repeat('b',32).'.png';file_put_contents(dirname($path).'/'.$disposable,$png);
+        $ok=$delete(['token'=>'portrait-csrf','filename'=>$disposable]);check($ok['success']&&!is_file(dirname($path).'/'.$disposable),'Owned unused portrait deleted');
+        $stock='unused-stock.png';file_put_contents(dirname($path).'/'.$stock,$png);
+        $bad=$delete(['token'=>'portrait-csrf','filename'=>$stock]);check(!$bad['success'],'Only administrator can delete legacy shared portraits');
+        \mara\core\User::$admin=true;
+        $ok=$delete(['token'=>'portrait-csrf','filename'=>$stock]);check($ok['success']&&!is_file(dirname($path).'/'.$stock),'Administrator deletes unused shared portrait');
+        \mara\core\User::$admin=false;
+
         file_put_contents($GLOBALS['portraitFixture'],'<svg onload="alert(1)"></svg>');
         $bad=invoke($controller,['token'=>'portrait-csrf','model_id'=>'1']);
         check(!$bad['success'] && http_response_code()===400 && count(glob(DIR_ROOT.'/public/assets/img/models/portrait_*'))===1,'Non-raster input rejected without new gallery file');

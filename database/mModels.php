@@ -16,6 +16,12 @@ namespace mara\database;
 
 final class mModels
 {
+  public function portraitInUse(string $filename): bool
+  {
+      $stmt=$this->DB->prepare('SELECT id FROM models WHERE image = ? LIMIT 1');
+      $stmt->bind_param('s',$filename);$stmt->execute();
+      return $stmt->get_result()->fetch_assoc()!==null;
+  }
   private string $table = 'models';
   private \mysqli $DB;
 

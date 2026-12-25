@@ -598,12 +598,20 @@ function voiceWarning(key) {
     }
 }
 
+let currentVoiceDescriptor = null;
+
 async function requireVoice() {
     try {
         const response = await chatFetch('/main/voiceavailable');
         if (!response.ok) throw new Error('Voice check failed.');
         const result = await response.json();
-        if (result.success && result.available === true) return true;
+        currentVoiceDescriptor = result;
+        if (result.success && result.available === true) {
+            if (result.provider === 'browser' && !window.MaraBrowserSpeech?.supported()) {
+                voiceWarning('BROWSER_TTS_UNSUPPORTED');return false;
+            }
+            return true;
+        }
         voiceWarning('VOICE_ERROR_MISSING');
     } catch (error) {
         if (error.message !== 'LOGIN_REQUIRED') {
@@ -703,6 +711,8 @@ function voiceChunks(text, maxLength = 220)
 function stopVoicePlayback()
   {
     voicePlaybackToken += 1;
+    window.MaraBrowserSpeech?.stop();
+    window.MaraEdgeOnline?.stop();
 
     if (activeVoiceAudio)
       {
@@ -733,6 +743,10 @@ async function playVoiceText(text)
         updateVoiceToggle(document.getElementById('btn_speaker'));
         voiceWarning('VOICE_ERROR_PLAYBACK');
     };
+    if (currentVoiceDescriptor?.provider === 'browser') {
+        window.MaraBrowserSpeech.speak(chunks, currentVoiceDescriptor.browser || {}, {onError: failPlayback});
+        return;
+    }
     const createAudio = function(index)
       {
         const verify = index === 0 ? '&verify=1' : '';
@@ -840,6 +854,7 @@ document.addEventListener("DOMContentLoaded", () => { activeModelSelection = doc
 
 async function changeModel(modelId)
   {
+    stopVoicePlayback();
     const selector = document.getElementById('model_list');
     if (chatSending || attachmentUploading || modelChanging || chatChanging || newChatStarting) {
         if (selector && activeModelSelection !== null) selector.value = activeModelSelection;
@@ -903,6 +918,7 @@ let newChatStarting = false;
 
 async function changeChat(chatId)
   {
+    stopVoicePlayback();
     const messages = document.getElementById('chat_messages');
     if (!messages || chatSending || attachmentUploading || modelChanging || chatChanging || newChatStarting) {
         return;

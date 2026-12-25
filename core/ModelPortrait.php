@@ -5,6 +5,24 @@ namespace mara\core;
 /** Raster-only uploads into the existing shared portrait gallery. */
 final class ModelPortrait
 {
+    public static function canDelete(string $name,int $user,bool $admin): bool
+    {
+        return $user>0 && $name!=='noimage.png' && preg_match('/^[A-Za-z0-9][A-Za-z0-9_. -]{0,180}\.(png|jpe?g|webp)$/Di',$name)
+            && ($admin || preg_match('/^portrait_'.preg_quote((string)$user,'/').'_[a-f0-9]{32}\.(png|jpg|webp)$/D',$name));
+    }
+    public static function delete(string $name,int $user,bool $admin,callable $inUse): void
+    {
+        if(!self::canDelete($name,$user,$admin))throw new \RuntimeException(LANG['MODEL_PORTRAIT_FORBIDDEN']);
+        $dir=DIR_ROOT.'/public/assets/img/models';$path=$dir.'/'.$name;
+        if(is_link($dir)||is_link($path)||!is_file($path)||realpath(dirname($path))!==realpath($dir)||is_link($dir.'/.upload.lock'))throw new \RuntimeException(LANG['MODEL_PORTRAIT_DELETE_ERROR']);
+        $lock=fopen($dir.'/.upload.lock','c+b');
+        if(!$lock)throw new \RuntimeException(LANG['MODEL_PORTRAIT_DELETE_ERROR']);
+        try {
+            if(!flock($lock,LOCK_EX))throw new \RuntimeException(LANG['MODEL_PORTRAIT_DELETE_ERROR']);
+            if($inUse($name))throw new \RuntimeException(LANG['MODEL_PORTRAIT_IN_USE']);
+            if(!unlink($path))throw new \RuntimeException(LANG['MODEL_PORTRAIT_DELETE_ERROR']);
+        } finally {flock($lock,LOCK_UN);fclose($lock);}
+    }
     public static function upload(array $file, int $user): array
     {
         $path=$file['tmp_name']??null;

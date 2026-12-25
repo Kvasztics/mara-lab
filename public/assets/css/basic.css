@@ -4228,3 +4228,8 @@ img {
 #modelImageModal .image-modal-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 #modelImageModal .model-portrait-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 #modelImageModal #model-portrait-status { overflow-wrap: anywhere; }
+
+/* Portrait delete remains available without hover on touch devices. */
+#modelImageModal .gallery-delete-btn { display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:50%;background:#c62828;color:white;font-size:23px;cursor:pointer;touch-action:manipulation;z-index:2; }
+#modelImageModal .gallery-delete-btn:disabled {opacity:.5;cursor:wait;}
+#voice-save-status { min-height:1.4em; overflow-wrap:anywhere; }

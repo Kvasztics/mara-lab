@@ -109,7 +109,9 @@ Create and edit knowledge sources, assign them to models, and configure retrieva
 
 ### Voice interaction
 
-- **Text to speech:** integrations for XTTS, Piper, and eSpeak NG.
+- **Text to speech:** browser speech synthesis, optional Edge online, XTTS, Piper, and eSpeak NG.
+- **Edge online:** server-side MP3 speech using an isolated optional `edge-tts` environment, with catalogue/voice preview and saved profiles. It can play through Chrome/Firefox without their native voice lists. Internet and upstream availability are required; see [Edge online setup](docs/EDGE_ONLINE_SPEECH.md).
+- **Browser engine:** test voices in Settings → Voice management, save a browser voice profile under Voices and assign it to a character. Playback uses the viewing device; no speech server is required on the Pi. Voice availability and local/network processing depend on that device. See [browser speech](docs/BROWSER_SPEECH.md).
 - **Speech to text:** browser speech recognition and a Whisper integration.
 
 Voice features require the corresponding dependencies, services, and models where applicable. Browser microphone access also depends on browser support, permissions, and a suitable secure connection.

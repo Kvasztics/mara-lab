@@ -14,6 +14,9 @@
         data-uploading="<?= htmlspecialchars(LANG['LIB_UPLOADING'], ENT_QUOTES, 'UTF-8') ?>"
         data-success="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_SAVED'], ENT_QUOTES, 'UTF-8') ?>"
         data-error="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_ERROR'], ENT_QUOTES, 'UTF-8') ?>"
+        data-delete="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_DELETE'],ENT_QUOTES,'UTF-8') ?>"
+        data-delete-confirm="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_DELETE_CONFIRM'],ENT_QUOTES,'UTF-8') ?>"
+        data-delete-error="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_DELETE_ERROR'],ENT_QUOTES,'UTF-8') ?>"
         data-limit="<?= htmlspecialchars(LANG['MODEL_PORTRAIT_LIMIT'], ENT_QUOTES, 'UTF-8') ?>"></p>
       <div class="main-gallery-grid">
         <?php echo $modelimages; ?>
@@ -27,4 +30,4 @@
   </div>
 </div>
 
-<script src="<?= DIR_JS ?>/model-portrait.js" defer></script>
+<script src="<?= DIR_JS ?>/model-portrait.js?ver=20261225" defer></script>

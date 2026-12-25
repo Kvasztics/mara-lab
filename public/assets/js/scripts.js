@@ -1499,8 +1499,14 @@ document.addEventListener('DOMContentLoaded', function () {
       {
         const provider = voiceProvider.value;
 
+        const edgeFields = document.getElementById('voice-fields-edge');
+        if (edgeFields) edgeFields.hidden = provider !== 'edge';
+        if (provider === 'edge') window.MaraEdgeOnline?.ensureVoices();
+        const browserFields = document.getElementById('voice-fields-browser');
+        if (browserFields) browserFields.hidden = provider !== 'browser';
+
         voiceFieldsXTTS.hidden =
-            provider !== 'xtts';
+            !['xtts','f5tts'].includes(provider);
 
         voiceFieldsPiper.hidden =
             provider !== 'piper';
@@ -1564,6 +1570,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const parameters =
                 voice.parameters ?? {};
+            window.MaraBrowserSpeech?.loadEditor(parameters);
+            window.MaraEdgeOnline?.loadEditor(parameters);
 
             /* ESPEAK */
 
@@ -1640,6 +1648,8 @@ document.addEventListener('DOMContentLoaded', function () {
             voiceSample.value = '';
             voiceReftext.value = '';
             voiceSamplePiper.value = ''; 
+            window.MaraBrowserSpeech?.loadEditor({});
+            window.MaraEdgeOnline?.loadEditor({});
             /* ESPEAK */
             voiceEspeakVoice.value = 'mb-hu1';
             voiceEspeakPitch.value = 70;
@@ -1675,104 +1685,37 @@ document.addEventListener('DOMContentLoaded', function () {
   -------------------------------------------------------------- */
 
     voiceSave.addEventListener('click', async function () {
-
-        const data = new FormData();
-
-        data.append(
-            'id',
-            voiceId.value
-        );
-
-        data.append(
-            'name',
-            voiceName.value.trim()
-        );
-
-        data.append(
-            'provider',
-            voiceProvider.value
-        );
-
-        let sample  = '';
-        let reftext = '';
-
-        if (voiceProvider.value === 'xtts')
-          {
-            sample  = voiceSample.value.trim();
-            reftext = voiceReftext.value.trim();
-            data.append(
-                'parameters[speed]',
-                voiceXttsSpeed.value
-            );
-            data.append(
-                'parameters[temperature]',
-                voiceXttsTemperature.value
-            );            
-          }
-        else if (voiceProvider.value === 'piper')
-          {
-            sample = voiceSamplePiper.value.trim();
-            data.append(
-                'parameters[length_scale]',
-                voicePiperLengthScale.value
-            );
-
-            data.append(
-                'parameters[noise_w]',
-                voicePiperNoiseW.value
-            );            
-          }
-        else if (voiceProvider.value === 'espeak')
-          {
-            data.append(
-                'parameters[voice]',
-                voiceEspeakVoice.value.trim()
-            );
-
-            data.append(
-                'parameters[pitch]',
-                voiceEspeakPitch.value
-            );
-
-            data.append(
-                'parameters[speed]',
-                voiceEspeakSpeed.value
-            );
-          }          
-
-          data.append(
-              'sample',
-              sample
-          );
-
-          data.append(
-              'reftext',
-              reftext
-          );
-
-        try
-          {
-            const response = await fetch('/main/voicesave', {
-                method: 'POST',
-                body: data
-            });
-
-            const result = await response.json();
-
-            if (!result.success)
-              {
-                throw new Error('Voice save failed');
-              }
-
+        if (voiceSave.disabled) return;
+        const status=document.getElementById('voice-save-status');
+        const message=(key)=>status?.dataset[key] || (typeof LANG!=='undefined'&&LANG['VOICE_SAVE_ERROR']) || 'Voice save failed.';
+        const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);
+        voiceSave.disabled=true;
+        if(status)status.textContent=message('saving');
+        try {
+            const name=voiceName.value.trim();
+            if(!name||Array.from(name).length>32||!voiceProvider.value)throw new Error(message('error'));
+            const data=new FormData();
+            data.set('id',voiceId.value);data.set('name',name);data.set('provider',voiceProvider.value);
+            data.set('csrf_token',document.getElementById('voice-csrf')?.value || '');
+            let parameters={},sample='',reftext='';
+            if(voiceProvider.value==='browser')parameters=window.MaraBrowserSpeech.readEditor();
+            else if(voiceProvider.value==='edge')parameters=window.MaraEdgeOnline.readEditor();
+            else if(['xtts','f5tts'].includes(voiceProvider.value)) {sample=voiceSample.value.trim();reftext=voiceReftext.value.trim();parameters={speed:voiceXttsSpeed.value,temperature:voiceXttsTemperature.value};}
+            else if(voiceProvider.value==='piper') {sample=voiceSamplePiper.value.trim();parameters={length_scale:voicePiperLengthScale.value,noise_w:voicePiperNoiseW.value};}
+            else if(voiceProvider.value==='espeak')parameters={voice:voiceEspeakVoice.value.trim(),pitch:voiceEspeakPitch.value,speed:voiceEspeakSpeed.value};
+            for(const [key,value] of Object.entries(parameters))data.set('parameters['+key+']',String(value));
+            data.set('sample',sample);data.set('reftext',reftext);
+            const response=await fetch('/main/voicesave',{method:'POST',body:data,signal:controller.signal,credentials:'same-origin'});
+            if(response.redirected||response.status===401||response.status===403)throw new Error(message('refresh'));
+            const result=await response.json();
+            if(!response.ok||!result.success)throw new Error(message('error'));
             window.location.reload();
-          }
-        catch (error)
-          {
-            console.error('Voice save error:', error);
-          }
+        } catch(error) {
+            if(status)status.textContent=error instanceof TypeError ? message('refresh') : (error.message===message('refresh')?message('refresh'):message('error'));
+            if(typeof _alert==='function')_alert(status?.textContent || message('error'));
+        } finally {clearTimeout(timer);voiceSave.disabled=false;}
+    });
 
-    }); 
-    
 /* --------------------------------------------------------------
   ESPEAK RANGES
   -------------------------------------------------------------- */
@@ -1872,6 +1815,7 @@ document.addEventListener('DOMContentLoaded', function () {
                           'id',
                           id
                       );
+                      data.append('csrf_token', document.getElementById('voice-csrf')?.value || '');
 
                       try
                         {

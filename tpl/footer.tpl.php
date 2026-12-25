@@ -17,6 +17,8 @@ _alert(<?= json_encode(
 <?php } ?>
 
 </script>
+<script src="<?= DIR_JS ?>/browser-tts.js?ver=20261225"></script>
+<script src="<?= DIR_JS ?>/edge-online.js?ver=20261225"></script>
 <script src="<?= DIR_JS ?>/chat.js"></script>
 <?php if (!empty($library_page)): ?>
 <script src="<?= DIR_JS ?>/library.js"></script>

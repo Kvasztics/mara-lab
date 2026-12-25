@@ -90,7 +90,12 @@ public function voiceavailable(): void
         $voiceId = (int)($model['voice_id'] ?? 0);
         $voice = $voiceId > 0 ? $this->VOC->getById($voiceId) : null;
     }
-    echo json_encode(['success' => true, 'available' => is_array($voice)]);
+    $reply=['success'=>true,'available'=>is_array($voice),'provider'=>is_array($voice)?(string)($voice['provider']??''):null];
+    if (($reply['provider']??'')==='browser') {
+        try {$reply['browser']=\mara\core\voice\BrowserVoice::parameters($voice['parameters']??[]);}
+        catch (\Throwable) {$reply['available']=false;}
+    }
+    echo json_encode($reply,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
   }
 
 public function voice($var = []): void
@@ -121,6 +126,13 @@ public function voice($var = []): void
         http_response_code(404);
         exit;
       }
+
+    if (($voice['provider']??'')==='browser') {
+        http_response_code(409);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success'=>false,'error'=>'BROWSER_TTS_CLIENT_ONLY']);
+        return;
+    }
 
     try
       {
@@ -546,7 +558,9 @@ public function settings($var = []): void
     $provider               = App::get('system.provider', '');
     $pagedata['slanguages'] = $this->SET->getLanguages(App::get('system.language'));
     $pagedata['sproviders'] = $this->SET->getProviders($provider); 
-    $pagedata['voices']     = $this->VOC->getAll();          
+    $pagedata['voices']     = $this->VOC->getAll();
+    $_SESSION['voice_settings_csrf'] ??= bin2hex(random_bytes(32));
+    $pagedata['voiceCsrf'] = $_SESSION['voice_settings_csrf'];
 
     $providers = [];
     foreach ($this->SET->getProviderNames() as $provider) 
@@ -582,6 +596,8 @@ public function settings($var = []): void
             explode(',', App::get('system.tts_providers', ''))
         )
     );
+
+    $pagedata['voiceproviders']=array_values(array_unique(array_merge($pagedata['voiceproviders'],['browser','edge'])));
 
     $pagedata['tts'] = [
         'provider'  => App::get('system.tts_provider', ''),
@@ -1266,11 +1282,42 @@ public function providertest($var = []): void
  * @param array $var
  * @return void
  */
+public function edgevoices(): void
+  {
+    User::loggedIn();header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $token=$_POST['csrf_token']??null;
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!is_string($token)||$token===''||!hash_equals($_SESSION['voice_settings_csrf']??'',$token)) {
+        http_response_code(403);echo json_encode(['success'=>false,'error'=>'VOICE_SAVE_REFRESH']);return;
+    }
+    session_write_close();
+    try {echo json_encode(['success'=>true,'voices'=>(new \mara\core\voice\EdgeProvider())->voices()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);}
+    catch (\Throwable $e) {http_response_code(503);echo json_encode(['success'=>false,'error'=>$e->getMessage()==='EDGE_TTS_INSTALL'?'EDGE_TTS_INSTALL':'EDGE_TTS_FAILED']);}
+  }
+public function edgepreview(): void
+  {
+    User::loggedIn();header('Cache-Control: no-store');
+    $token=$_POST['csrf_token']??null;
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!is_string($token)||$token===''||!hash_equals($_SESSION['voice_settings_csrf']??'',$token)) {
+        http_response_code(403);header('Content-Type: application/json');echo json_encode(['success'=>false,'error'=>'VOICE_SAVE_REFRESH']);return;
+    }
+    try {
+        $text=$_POST['text']??'';
+        if(!is_string($text)||trim($text)===''||mb_strlen($text,'UTF-8')>500)throw new \RuntimeException('EDGE_TTS_FAILED');
+        $params=\mara\core\voice\EdgeProvider::parameters($_POST['parameters']??[]);
+        session_write_close();
+        (new VoiceManager())->speak(['provider'=>'edge','parameters'=>$params],$text,false);
+    } catch (\Throwable $e) {http_response_code(503);header('Content-Type: application/json');echo json_encode(['success'=>false,'error'=>$e->getMessage()==='EDGE_TTS_INSTALL'?'EDGE_TTS_INSTALL':'EDGE_TTS_FAILED']);}
+  }
 public function voicesave($var = []): void
   {
     User::loggedIn();
 
     header('Content-Type: application/json; charset=utf-8');
+
+    $token=$_POST['csrf_token']??null;
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!is_string($token)||$token===''||!hash_equals($_SESSION['voice_settings_csrf']??'',$token)) {
+        http_response_code(403);echo json_encode(['success'=>false,'error'=>'VOICE_SAVE_REFRESH']);return;
+    }
 
     try
       {
@@ -1284,10 +1331,7 @@ public function voicesave($var = []): void
             'parameters' => $_POST['parameters'] ?? []
         ];
 
-        if (
-            $voice['provider'] === '' ||
-            $voice['name'] === ''
-        )
+        if (!in_array($voice['provider'],['browser','edge','xtts','f5tts','piper','espeak'],true) || $voice['name']==='' || mb_strlen($voice['name'],'UTF-8')>32 || !is_array($voice['parameters']))
           {
             throw new \RuntimeException();
           }
@@ -1315,7 +1359,7 @@ public function voicesave($var = []): void
     catch (\Throwable $e)
       {
         echo json_encode([
-            'success' => false
+            'success' => false, 'error'=>'VOICE_SAVE_ERROR'
         ]);
       }
   } 
@@ -1329,6 +1373,11 @@ public function voicedelete($var = []): void
     User::loggedIn();
 
     header('Content-Type: application/json; charset=utf-8');
+
+    $token=$_POST['csrf_token']??null;
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST'||!is_string($token)||$token===''||!hash_equals($_SESSION['voice_settings_csrf']??'',$token)) {
+        http_response_code(403);echo json_encode(['success'=>false]);return;
+    }
 
     try
       {
@@ -1721,7 +1770,8 @@ private function gallery()
     $images = $this->images();
     foreach ($images as $image) 
       {
-        $T = new Template(DIR_TPL.'/model_gallery_element.tpl.php', array("image"=>$image));
+        $filename=rawurldecode(basename(parse_url($image,PHP_URL_PATH)));
+        $T = new Template(DIR_TPL.'/model_gallery_element.tpl.php', ['image'=>$image,'filename'=>$filename,'canDelete'=>ModelPortrait::canDelete($filename,User::id(),User::isAdmin())]);
         $html.= $T->fetch();
       }
     return $html;  

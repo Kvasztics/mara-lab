@@ -325,6 +325,8 @@ const voiceData = <?= json_encode(
                     <?php echo LANG['SETTINGS_VOICE_PROVIDERS_TITLE']; ?>
                   </p>
               </div>
+<?php require DIR_TPL.'/edge_voice.tpl.php'; ?>
+<?php require DIR_TPL.'/browser_voice_provider.tpl.php'; ?>
 <!-- ==================================================
     XTTS
     ================================================== -->
@@ -529,6 +531,7 @@ const voiceData = <?= json_encode(
      ========================================================== -->
 
           <section class="settings-panel" id="settings-voices" hidden>
+            <input type="hidden" id="voice-csrf" value="<?= htmlspecialchars($voiceCsrf ?? '',ENT_QUOTES,'UTF-8') ?>">
             <div class="settings-section">
               <div class="settings-section-title">
                   <h2><?php echo LANG['SETTINGS_VOICES']; ?></h2>
@@ -569,6 +572,7 @@ const voiceData = <?= json_encode(
                 </div>
 <!-- --------------------------------------------------------------- -->
                 <div class="voice-editor" id="voice-editor" hidden>
+                  <p id="voice-save-status" role="status" aria-live="polite" data-saving="<?= htmlspecialchars(LANG['VOICE_SAVE_BUSY'],ENT_QUOTES,'UTF-8') ?>" data-error="<?= htmlspecialchars(LANG['VOICE_SAVE_ERROR'],ENT_QUOTES,'UTF-8') ?>" data-refresh="<?= htmlspecialchars(LANG['VOICE_SAVE_REFRESH'],ENT_QUOTES,'UTF-8') ?>"></p>
                   <div class="voice-editor-header">
                     <h3 id="voice-editor-title">
                       <?php echo LANG['SETTINGS_VOICE_EDIT']; ?>
@@ -595,8 +599,8 @@ const voiceData = <?= json_encode(
                     </label>
                     <select id="voice-provider">
                       <?php foreach ($voiceproviders as $provider): ?>
-                        <option value="<?php echo htmlspecialchars($provider); ?>">
-                          <?php echo htmlspecialchars(strtoupper($provider)); ?>
+                        <option value="<?php echo htmlspecialchars($provider,ENT_QUOTES,'UTF-8'); ?>">
+                          <?php echo $provider === 'browser' ? LANG['BROWSER_TTS_ENGINE'] : ($provider === 'edge' ? LANG['EDGE_TTS_ENGINE'] : htmlspecialchars(strtoupper($provider))); ?>
                         </option>
                       <?php endforeach; ?>
                     </select>
@@ -847,6 +851,8 @@ const voiceData = <?= json_encode(
                     </div>
 <!-- -------------------------------------------------------------- -->
                   </div>
+                  <?php require DIR_TPL.'/browser_voice_fields.tpl.php'; ?>
+                  <?php $edgeEditor=true; require DIR_TPL.'/edge_voice.tpl.php'; unset($edgeEditor); ?>
                   <div class="voice-editor-actions">
                     <button
                         type="button"

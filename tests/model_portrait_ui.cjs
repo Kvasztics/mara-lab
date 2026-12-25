@@ -13,7 +13,8 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,15));
  }
  const filename='portrait_7_'+'a'.repeat(32)+'.png';let requests=[],fail=false;
  w.loadGalleryImage=url=>{d.querySelector('#model-avatar').src=url;d.querySelector('#hidden-image-input').value=url.split('/').pop();};
- w.fetch=async(url,options)=>{requests.push({url,options});return {ok:!fail,json:async()=>fail?{success:false,error:'Server rejected image'}:{success:true,filename,url:'https://mara.test/assets/img/models/'+filename}};};
+ w.confirm=()=>true;
+ w.fetch=async(url,options)=>{requests.push({url,options});if(url.endsWith('deleteportrait'))return {ok:!fail,json:async()=>fail?{success:false,error:'Portrait in use'}:{success:true,fallback:'https://mara.test/assets/img/models/noimage.png'}};return {ok:!fail,json:async()=>fail?{success:false,error:'Server rejected image'}:{success:true,filename,url:'https://mara.test/assets/img/models/'+filename}};};
  w.eval(fs.readFileSync(path.join(__dirname,'../public/assets/js/model-portrait.js'),'utf8'));await tick();
  const input=d.querySelector('#model-portrait-file'),status=d.querySelector('#model-portrait-status');
  Object.defineProperty(input,'files',{configurable:true,value:[new w.File(['png'],'photo.png',{type:'image/png'})]});
@@ -22,9 +23,14 @@ const tick=()=>new Promise(resolve=>setTimeout(resolve,15));
  assert.equal(d.querySelector('#hidden-image-input').value,filename,'Upload selects filename for later explicit character save');
  assert.equal(d.querySelector('.main-gallery-grid img').alt,'photo.png');assert.equal(status.textContent,status.dataset.success);
  assert.equal(d.querySelector('#model-portrait-upload').disabled,false);
+ const remove=d.querySelector('[data-portrait-delete]');assert(remove&&remove.tagName==='BUTTON','Uploaded portraits get touch/keyboard delete button');
+ fail=true;remove.click();await tick();assert.equal(status.textContent,'Portrait in use');assert(d.querySelector('[data-portrait-delete]'),'Rejected deletion retains image');
+ fail=false;remove.click();await tick();assert.equal(d.querySelectorAll('.main-gallery-grid img').length,0);assert.equal(d.querySelector('#hidden-image-input').value,'noimage.png','Deleted unsaved selection resets preview');
+ input.dispatchEvent(new w.Event('change'));await tick();
+
  fail=true;input.dispatchEvent(new w.Event('change'));await tick();
  assert.equal(status.textContent,'Server rejected image');assert.equal(d.querySelectorAll('.main-gallery-grid img').length,1,'Failed upload leaves previous selection intact');
  Object.defineProperty(input,'files',{configurable:true,value:[{name:'big.png',size:11*1024*1024}]});
- input.dispatchEvent(new w.Event('change'));await tick();assert.equal(requests.length,2,'Oversized image blocked before network');assert.equal(status.textContent,status.dataset.limit);
+ input.dispatchEvent(new w.Event('change'));await tick();assert.equal(requests.length,5,'Oversized image blocked before network');assert.equal(status.textContent,status.dataset.limit);
  w.close();console.log('PASS portrait UI: multipart/CSRF, gallery insertion, selection without save, errors and client size limit.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

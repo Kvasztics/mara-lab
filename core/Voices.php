@@ -134,6 +134,19 @@ private function prepare(array $voice): array
 
     $parameters = $voice['parameters'] ?? [];
 
+    if (($voice['provider']??'')==='edge') {
+        $voice['parameters']=json_encode(\mara\core\voice\EdgeProvider::parameters($parameters),JSON_THROW_ON_ERROR);
+        $voice['sample']=null;$voice['reftext']=null;
+        return $voice;
+    }
+    if (($voice['provider']??'')==='browser') {
+        $parameters=\mara\core\voice\BrowserVoice::parameters($parameters);
+        $voice['sample']=null;$voice['reftext']=null;
+        $voice['parameters']=json_encode($parameters,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+        return $voice;
+    }
+
+
     if (isset($parameters['pitch']))
       {
         $parameters['pitch'] =
